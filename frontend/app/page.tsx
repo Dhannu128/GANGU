@@ -2,30 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronDown, Eye, LockKeyhole, Menu, Mic, ShieldCheck, ShoppingBasket, ListChecks, Type, X } from 'lucide-react'
+import { ChevronDown, Eye, LockKeyhole, Menu, Mic, ShieldCheck, ShoppingBasket, ListChecks, Type, X } from 'lucide-react'
 import Logo from '@/components/Logo'
+import PipelineDemo from '@/components/landing/PipelineDemo'
 import { useGANGUStore } from '@/lib/store'
-
-const SAMPLES = [
-  {
-    label: 'Morning basics',
-    request: 'Do kilo atta aur ek litre doodh',
-    items: [{ name: 'Atta, whole wheat', qty: '2 kg' }, { name: 'Milk, toned', qty: '1 litre' }],
-    note: 'Quantities kept exactly as you said them',
-  },
-  {
-    label: 'Breakfast help',
-    request: 'Papa ke liye sugar-free nashta',
-    items: [{ name: 'Oats, no added sugar', qty: '1 pack' }, { name: 'Multigrain bread', qty: '1 loaf' }],
-    note: 'Your preference stays on the list',
-  },
-  {
-    label: 'Weekly repeat',
-    request: 'Pichhle hafte wali list repeat karo',
-    items: [{ name: 'Saved list, 6 items', qty: 'edit first' }, { name: 'Tea leaves', qty: '250 g' }],
-    note: 'Nothing is ordered until you check it',
-  },
-] as const
 
 const STEPS = [
   { title: 'Say or type your list', copy: 'Use everyday words in Hindi, English or Hinglish. No commands to learn.', example: 'aadha kilo dal aur chai patti' },
@@ -54,11 +34,9 @@ export default function Home() {
   const auth = useGANGUStore((state) => state.auth)
   const settings = useGANGUStore((state) => state.settings)
   const updateSettings = useGANGUStore((state) => state.updateSettings)
-  const [active, setActive] = useState(0)
   const [menuOpen, setMenuOpen] = useState(false)
   const destination = auth.isAuthenticated ? '/app' : '/signup'
   const actionLabel = auth.isAuthenticated ? 'Open your list' : 'Start your list'
-  const sample = SAMPLES[active]
 
   useEffect(() => {
     document.documentElement.classList.toggle('gangu-large-text', settings.largerText)
@@ -115,52 +93,7 @@ export default function Home() {
             <p className="hero-promise"><ShieldCheck aria-hidden /> Nothing is bought without your confirmation.</p>
           </div>
 
-          <figure className="hero-preview" aria-labelledby="sample-caption">
-            <div className="sample-tabs" role="tablist" aria-label="Sample requests">
-              {SAMPLES.map((s, index) => (
-                <button
-                  key={s.label}
-                  role="tab"
-                  id={`sample-tab-${index}`}
-                  aria-selected={active === index}
-                  aria-controls="sample-panel"
-                  tabIndex={active === index ? 0 : -1}
-                  onClick={() => setActive(index)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
-                      const next = (index + (e.key === 'ArrowRight' ? 1 : SAMPLES.length - 1)) % SAMPLES.length
-                      setActive(next)
-                      document.getElementById(`sample-tab-${next}`)?.focus()
-                    }
-                  }}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-            <div id="sample-panel" role="tabpanel" aria-labelledby={`sample-tab-${active}`} className="preview-card" key={active}>
-              <div className="preview-said">
-                <span className="preview-mic" aria-hidden><Mic /></span>
-                <div><p className="preview-label">You say</p><p className="preview-request">&ldquo;{sample.request}&rdquo;</p></div>
-              </div>
-              <ol className="preview-agents" aria-label="Agents">
-                {['Intent agent', 'Search agent', 'Comparison agent'].map((name, i) => (
-                  <li key={name} style={{ animationDelay: `${0.3 + i * 0.3}s` }}><Check aria-hidden strokeWidth={3} />{name}</li>
-                ))}
-              </ol>
-              <p className="preview-label">GANGU understood</p>
-              <ul className="preview-items">
-                {sample.items.map((item, i) => (
-                  <li key={item.name} style={{ animationDelay: `${1.2 + i * 0.2}s` }}>
-                    <span>{item.name}</span>
-                    <strong>{item.qty}</strong>
-                  </li>
-                ))}
-              </ul>
-              <p className="preview-note" style={{ animationDelay: '1.7s' }}><ShieldCheck aria-hidden /> {sample.note}</p>
-            </div>
-            <figcaption id="sample-caption">A sample of how GANGU reads a request. It uses no live store data.</figcaption>
-          </figure>
+          <PipelineDemo />
         </section>
 
         <section id="how" className="band how" aria-labelledby="how-title">
