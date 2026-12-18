@@ -47,14 +47,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <main className="min-h-screen pb-32">
-      <div className="max-w-3xl mx-auto px-5 md:px-8 pt-8 md:pt-10">
-        <header className="mb-8">
-          <span className="pill-slate mb-3 inline-flex">
-            <SettingsIcon className="w-3 h-3" />
-            Preferences
-          </span>
-          <h1 className="text-display text-3xl md:text-4xl mb-2">Settings</h1>
+    <main className="account-page is-narrow pb-32">
+      <div>
+        <header className="account-head">
+          <h1>Settings</h1>
           <p className="text-slate-400">Adjust this browser for the way you use GANGU.</p>
         </header>
 
@@ -121,7 +117,7 @@ export default function SettingsPage() {
           </Section>
 
           <Section icon={Eye} title="Accessibility" subtitle="Make text and contrast easier on the eyes.">
-            <div className="space-y-3">
+            <div className="space-y-2">
               <Toggle
                 label="Larger text"
                 value={draft.largerText}
@@ -146,10 +142,11 @@ export default function SettingsPage() {
             <Section icon={SettingsIcon} title="Account" subtitle="Your basic details.">
               <div className="space-y-3">
                 <div>
-                  <label className="block text-[10px] uppercase tracking-widest font-bold text-slate-500 mb-1.5">
+                  <label htmlFor="settings-name" className="field-label">
                     Name
                   </label>
                   <input
+                    id="settings-name"
                     type="text"
                     value={draftName}
                     onChange={(e) => setDraftName(e.target.value)}
@@ -209,12 +206,10 @@ function Section({
   return (
     <article className="surface-card p-6">
       <div className="flex items-start gap-3 mb-5">
-        <div className="w-9 h-9 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center flex-shrink-0">
-          <Icon className="w-4 h-4 text-amber-300" />
-        </div>
+        <span className="section-icon" aria-hidden><Icon className="w-5 h-5" /></span>
         <div>
-          <h3 className="font-semibold text-white text-base">{title}</h3>
-          {subtitle && <p className="text-xs text-slate-500 mt-0.5 leading-relaxed">{subtitle}</p>}
+          <h2 className="section-title">{title}</h2>
+          {subtitle && <p className="section-subtitle">{subtitle}</p>}
         </div>
       </div>
       {children}
@@ -224,14 +219,7 @@ function Section({
 
 function Choice({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      className={`px-3 py-2.5 rounded-xl text-sm font-semibold border transition-all ${
-        active
-          ? 'bg-amber-500/15 border-amber-500/50 text-amber-200'
-          : 'bg-white/[0.04] border-white/10 text-slate-300 hover:border-white/20'
-      }`}
-    >
+    <button type="button" onClick={onClick} aria-pressed={active} className="choice-button">
       {label}
     </button>
   )
@@ -247,29 +235,17 @@ function Toggle({
   onChange: (v: boolean) => void
 }) {
   return (
-    <label className="flex items-center justify-between gap-4 cursor-pointer">
-      <span className="text-sm text-slate-200 font-medium">{label}</span>
-      <button
-        onClick={() => onChange(!value)}
-        className={`relative w-11 h-6 rounded-full transition-all ${
-          value ? 'bg-amber-500' : 'bg-white/10 border border-white/10'
-        }`}
-        aria-pressed={value}
-      >
-        <span
-          className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow-md transition-all ${
-            value ? 'left-[22px]' : 'left-0.5'
-          }`}
-        />
-      </button>
-    </label>
+    <button type="button" onClick={() => onChange(!value)} aria-pressed={value} className="toggle-row">
+      <span>{label}</span>
+      <span className="toggle-track" aria-hidden><span /></span>
+    </button>
   )
 }
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/10">
-      <span className="text-xs uppercase tracking-widest font-bold text-slate-500">{label}</span>
+      <span className="text-sm font-bold text-slate-500">{label}</span>
       <span className="text-sm font-semibold text-slate-200">{value}</span>
     </div>
   )

@@ -35,15 +35,11 @@ export default function ListsPage() {
   }
 
   return (
-    <main className="min-h-screen pb-12">
-      <div className="max-w-5xl mx-auto px-5 md:px-8 pt-8 md:pt-10">
-        <header className="mb-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="account-page">
+      <div>
+        <header className="account-head flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="pill-violet mb-3 inline-flex">
-              <ListOrdered className="w-3 h-3" />
-              Saved lists
-            </span>
-            <h1 className="text-display text-3xl md:text-4xl mb-2">Your shopping lists</h1>
+            <h1>Your shopping lists</h1>
             <p className="text-slate-400">Saved in this browser. Use a list to prepare a new request for review.</p>
           </div>
           <button onClick={() => setCreating(true)} className="btn-primary w-full text-sm sm:w-auto sm:flex-shrink-0">

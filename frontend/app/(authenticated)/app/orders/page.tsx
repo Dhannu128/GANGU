@@ -25,14 +25,10 @@ export default function OrdersPage() {
   const totalSpent = filtered.reduce((s, o) => s + o.total, 0)
 
   return (
-    <main className="min-h-screen pb-12">
-      <div className="max-w-5xl mx-auto px-5 md:px-8 pt-8 md:pt-10">
-        <header className="mb-8">
-          <span className="pill-amber mb-3 inline-flex">
-            <Package className="w-3 h-3" />
-            Local history
-          </span>
-          <h1 className="text-display text-3xl md:text-4xl mb-2">Order records</h1>
+    <main className="account-page">
+      <div>
+        <header className="account-head">
+          <h1>Order records</h1>
           <p className="text-slate-500 text-sm mb-2">Shown from this browser only. Provider order history is not synced yet.</p>
           <p className="text-slate-400">
             {filtered.length} {filtered.length === 1 ? 'order' : 'orders'}
@@ -43,7 +39,7 @@ export default function OrdersPage() {
 
         {/* Filter bar */}
         <div className="surface-card p-4 mb-5 flex flex-wrap items-center gap-3">
-          <span className="text-xs uppercase tracking-widest font-bold text-slate-500 inline-flex items-center gap-1.5">
+          <span className="text-sm font-bold text-slate-500 inline-flex items-center gap-1.5">
             <Filter className="w-3 h-3" />
             Platform
           </span>
@@ -53,7 +49,7 @@ export default function OrdersPage() {
               onClick={() => setPlatformFilter(p)}
               className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                 platformFilter === p
-                  ? 'bg-amber-500/15 border-amber-500/45 text-amber-200'
+                  ? 'bg-neel border-neel !text-white'
                   : 'bg-white/[0.04] border-white/10 text-slate-300 hover:border-white/20'
               }`}
             >
@@ -83,7 +79,7 @@ export default function OrdersPage() {
                     className="w-full text-left p-5 grid grid-cols-12 gap-3 items-center"
                   >
                     <div className="col-span-12 md:col-span-2">
-                      <p className="text-[10px] uppercase tracking-widest font-bold text-slate-500 mb-1 inline-flex items-center gap-1">
+                      <p className="text-sm font-bold text-slate-500 mb-1 inline-flex items-center gap-1">
                         <Calendar className="w-3 h-3" />
                         Date
                       </p>
@@ -92,7 +88,7 @@ export default function OrdersPage() {
                     </div>
 
                     <div className="col-span-12 md:col-span-5">
-                      <p className="text-[10px] uppercase tracking-widest font-bold text-slate-500 mb-1">
+                      <p className="text-sm font-bold text-slate-500 mb-1">
                         Item
                       </p>
                       <p className="text-sm font-semibold text-white line-clamp-1">
@@ -129,7 +125,7 @@ export default function OrdersPage() {
 
                   {isOpen && (
                     <div className="px-5 pb-5 pt-1 border-t border-white/5 animate-fade-in">
-                      <p className="text-xs uppercase tracking-widest font-bold text-slate-500 mb-3 mt-4 inline-flex items-center gap-1.5">
+                      <p className="text-sm font-bold text-slate-500 mb-3 mt-4 inline-flex items-center gap-1.5">
                         <ShieldCheck className="w-3 h-3" />
                         Recorded progress
                       </p>

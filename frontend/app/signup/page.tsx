@@ -127,30 +127,28 @@ export default function SignupPage() {
       <header className="auth-header">
         <Link href="/" className="brand-lockup" aria-label="GANGU home">
           <Logo size={38} />
-          <span>GANGU</span>
+          <span><strong>GANGU</strong></span>
         </Link>
         <Link href="/" className="quiet-link"><ArrowLeft aria-hidden /> Back to home</Link>
       </header>
 
       <div className="auth-layout">
         <section className="auth-intro" aria-labelledby="auth-heading">
-          <p className="eyebrow">Grocery help that listens</p>
-          <h1 id="auth-heading">Welcome. Let&apos;s get your groceries sorted.</h1>
+          <h1 id="auth-heading">Namaste. Sign in and start your list.</h1>
           <p className="auth-lede">
-            Sign in securely, then speak or type what you need. You always review the result before anything happens.
+            It takes less than a minute. After that, speak or type what you need, and check everything before anything is ordered.
           </p>
           <ul className="trust-list">
-            <li><Mic aria-hidden /><span><strong>Voice first</strong>Hindi, English, or Hinglish</span></li>
-            <li><ShieldCheck aria-hidden /><span><strong>You stay in control</strong>Every order needs confirmation</span></li>
-            <li><Check aria-hidden /><span><strong>Honest results</strong>Estimates and live data are clearly labelled</span></li>
+            <li><Mic aria-hidden /><span><strong>Speak or type</strong>Hindi, English or Hinglish</span></li>
+            <li><ShieldCheck aria-hidden /><span><strong>You decide</strong>Every order needs your confirmation</span></li>
+            <li><Check aria-hidden /><span><strong>Honest prices</strong>Live and estimated data are always labelled</span></li>
           </ul>
         </section>
 
         <section className="auth-card" aria-label="Sign in to GANGU">
           <div className="auth-card-heading">
-            <p className="eyebrow">Secure sign in</p>
-            <h2>{step === 'phone' ? 'Continue to GANGU' : 'Check your messages'}</h2>
-            <p>{step === 'phone' ? 'Use Google or your Indian mobile number.' : `We sent a code to +91 ${phone}.`}</p>
+            <h2>{step === 'phone' ? 'Sign in to GANGU' : 'Enter the code from your SMS'}</h2>
+            <p>{step === 'phone' ? 'New here? The same steps create your account.' : `We sent a 6-digit code to +91 ${phone}.`}</p>
           </div>
 
           {step === 'phone' ? (
@@ -159,7 +157,7 @@ export default function SignupPage() {
                 {busy === 'google' ? <LoaderCircle className="spin" aria-hidden /> : <GoogleMark />}
                 Continue with Google
               </button>
-              <div className="or-divider"><span>or use your mobile</span></div>
+              <div className="or-divider"><span>or use your mobile number</span></div>
               <form onSubmit={sendCode} className="auth-form">
                 <label htmlFor="phone">Mobile number</label>
                 <div className="phone-field">
@@ -175,8 +173,8 @@ export default function SignupPage() {
                   />
                 </div>
                 <p id="phone-help" className="field-help">We will send a one-time code by SMS.</p>
-                <button className="primary-action" disabled={busy !== null || phone.length !== 10}>
-                  {busy === 'phone' ? <><LoaderCircle className="spin" aria-hidden /> Sending code</> : 'Send secure code'}
+                <button className="btn-primary btn-large" disabled={busy !== null || phone.length !== 10}>
+                  {busy === 'phone' ? <><LoaderCircle className="spin" aria-hidden /> Sending code</> : 'Send code'}
                 </button>
               </form>
             </>
@@ -190,11 +188,11 @@ export default function SignupPage() {
                 onChange={(event) => setCode(event.target.value.replace(/\D/g, '').slice(0, 6))}
                 inputMode="numeric"
                 autoComplete="one-time-code"
-                placeholder="• • • • • •"
+                placeholder="______"
                 autoFocus
               />
-              <button className="primary-action" disabled={busy !== null || code.length !== 6}>
-                {busy === 'verify' ? <><LoaderCircle className="spin" aria-hidden /> Checking code</> : 'Verify and continue'}
+              <button className="btn-primary btn-large" disabled={busy !== null || code.length !== 6}>
+                {busy === 'verify' ? <><LoaderCircle className="spin" aria-hidden /> Checking code</> : 'Sign in'}
               </button>
               <div className="code-actions">
                 <button type="button" className="quiet-link" onClick={() => { setStep('phone'); setError('') }}>Change number</button>
@@ -207,7 +205,7 @@ export default function SignupPage() {
 
           {error && <div className="auth-error" role="alert">{error}</div>}
           <div id="recaptcha-container" />
-          <p className="auth-footnote">Protected by Firebase Authentication. GANGU never asks for your OTP by phone or chat.</p>
+          <p className="auth-footnote"><ShieldCheck aria-hidden /> GANGU will never call or message you to ask for this code.</p>
         </section>
       </div>
     </main>

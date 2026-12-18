@@ -1,4 +1,7 @@
 /** @type {import('tailwindcss').Config} */
+// GANGU "parchi" tokens. Colour names come from the kirana slip:
+// kaagaz (paper), neel (ink), haldi (turmeric), sindoor (margin red),
+// patta (leaf green) and ruling (notebook lines).
 module.exports = {
   content: [
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -8,86 +11,36 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        brand: {
-          50:  '#F0FDFA',
-          100: '#CCFBF1',
-          200: '#99F6E4',
-          300: '#5EEAD4',
-          400: '#2DD4BF',
-          500: '#14B8A6',
-          600: '#0D9488',
-          700: '#0F766E',
-          800: '#115E59',
-          900: '#134E4A',
+        kaagaz: { DEFAULT: '#F5F7FB', deep: '#EBEFF7' },
+        neel: {
+          50: '#EEF0FA', 100: '#DCE1F4', 200: '#B8C1E8', 300: '#8D99D2',
+          400: '#5F6DB6', 500: '#3B4994', DEFAULT: '#1E2A66', 700: '#18224F', 800: '#121A3D', 900: '#0C112A',
         },
-        ink: {
-          950: '#061521',
-          900: '#102033',
-          850: '#17263A',
-          800: '#213247',
-          700: '#30445B',
-          600: '#4F6072',
-        },
-        gangu: {
-          primary: '#0F766E',
-          secondary: '#B45309',
-          accent: '#4F46A5',
-          light: '#F3F7FB',
-          dark: '#102033',
-          muted: '#4F6072',
-          error: '#B42318',
-          warning: '#B45309',
-          success: '#0F766E',
-          info: '#0E7490',
-        },
+        haldi: { soft: '#FFF3CC', DEFAULT: '#F2B200', deep: '#8A5A00' },
+        sindoor: { soft: '#FCE9E6', DEFAULT: '#C0392B', deep: '#962A1F' },
+        patta: { soft: '#E3F3EA', DEFAULT: '#1E7A4A', deep: '#145A36' },
+        ruling: { DEFAULT: '#D5DDF0', strong: '#AEBBDA' },
+        body: { DEFAULT: '#252B3B', muted: '#56607A' },
       },
       fontFamily: {
-        sans: ['var(--font-inter)', 'Inter', 'system-ui', 'sans-serif'],
-        display: ['var(--font-jakarta)', '"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
-        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        sans: ['var(--font-mukta)', 'Mukta', 'system-ui', 'sans-serif'],
+        display: ['var(--font-mukta)', 'Mukta', 'system-ui', 'sans-serif'],
+        hand: ['var(--font-kalam)', 'Kalam', 'cursive'],
       },
       animation: {
-        'gradient-x':   'gradient-x 8s ease infinite',
-        'shimmer':      'shimmer 2.5s linear infinite',
-        'float-slow':   'float 6s ease-in-out infinite',
-        'pulse-soft':   'pulse-soft 2.8s ease-in-out infinite',
-        'pulse-slow':   'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'bounce-slow':  'bounce 2s infinite',
-        'glow':         'glow 3s ease-in-out infinite',
-        'rise':         'rise 0.5s ease-out both',
-        'spin-slow':    'spin 6s linear infinite',
+        'fade-in': 'fade-in .25s ease-out both',
+        rise: 'rise .3s ease-out both',
       },
       keyframes: {
-        'gradient-x': {
-          '0%, 100%': { 'background-position': '0% 50%' },
-          '50%':      { 'background-position': '100% 50%' },
-        },
-        shimmer: {
-          '0%':   { 'background-position': '-200% 0' },
-          '100%': { 'background-position': '200% 0' },
-        },
-        float: {
-          '0%, 100%': { transform: 'translateY(0)' },
-          '50%':      { transform: 'translateY(-12px)' },
-        },
-        'pulse-soft': {
-          '0%, 100%': { opacity: '1' },
-          '50%':      { opacity: '0.7' },
-        },
-        glow: {
-          '0%, 100%': { 'box-shadow': '0 0 30px -8px rgba(15, 118, 110, 0.42)' },
-          '50%':      { 'box-shadow': '0 0 60px -8px rgba(15, 118, 110, 0.70)' },
-        },
+        'fade-in': { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
         rise: {
-          '0%':   { opacity: '0', transform: 'translateY(20px)' },
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
       },
       boxShadow: {
-        'glow-sm': '0 0 20px -6px rgba(15, 118, 110, 0.40)',
-        'glow':    '0 0 40px -8px rgba(15, 118, 110, 0.50)',
-        'glow-lg': '0 0 80px -12px rgba(15, 118, 110, 0.56)',
-        'card':    '0 24px 70px -36px rgba(16, 32, 51, 0.28)',
+        paper: '0 1px 0 #D5DDF0, 0 10px 30px -18px rgba(30, 42, 102, .35)',
+        lift: '0 18px 50px -24px rgba(30, 42, 102, .45)',
       },
     },
   },

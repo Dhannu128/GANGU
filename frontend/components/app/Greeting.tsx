@@ -1,6 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
+import { RotateCcw } from 'lucide-react'
 import { useGANGUStore } from '@/lib/store'
 
 interface GreetingProps {
@@ -25,50 +26,36 @@ export default function Greeting({ onReorder }: GreetingProps) {
   const lang = settings.language
 
   const firstName = (user?.name || 'friend').split(' ')[0]
-  const greetingHi = HINDI_GREETINGS(hour)
-  const greetingEn = EN_GREETINGS(hour)
-
   const lastOrder = pastOrders[0]
   const daysAgo = useMemo(() => lastOrder
     ? Math.max(0, Math.floor((new Date().getTime() - new Date(lastOrder.date).getTime()) / 86400000))
     : null, [lastOrder])
 
-  let salutation: string
-  if (lang === 'hi') {
-    salutation = `${greetingHi}, ${firstName} जी`
-  } else if (lang === 'en') {
-    salutation = `${greetingEn}, ${firstName}`
-  } else {
-    salutation = `${greetingHi}, ${firstName}`
-  }
+  const salutation = lang === 'en'
+    ? `${EN_GREETINGS(hour)}, ${firstName}`
+    : lang === 'hi'
+      ? `${HINDI_GREETINGS(hour)}, ${firstName} जी`
+      : `${HINDI_GREETINGS(hour)}, ${firstName}`
+
+  const question = lang === 'hi' ? 'आज क्या चाहिए?' : 'What do you need today?'
 
   return (
-    <div className="mb-8 animate-fade-in">
-      <h1 className="text-display text-3xl md:text-4xl mb-2">
-        {salutation} <span className="text-amber-300">·</span>{' '}
-        <span className="text-slate-500 font-medium">What do you need?</span>
+    <header className="workspace-greeting">
+      <h1>
+        <span>{salutation}</span>
+        <span className="workspace-question">{question}</span>
       </h1>
       {lastOrder && (
-        <p className="text-sm text-slate-400">
-          Last order{' '}
-          <span className="text-slate-300 font-medium">
-            {daysAgo === 0 ? 'today' : daysAgo === 1 ? 'yesterday' : `${daysAgo} days ago`}
-          </span>
-          : <span className="text-slate-200">{lastOrder.itemSummary}</span> from{' '}
-          <span className="text-slate-200">{lastOrder.platform}</span>
+        <p className="workspace-last-order">
+          Last order {daysAgo === 0 ? 'today' : daysAgo === 1 ? 'yesterday' : `${daysAgo} days ago`}:{' '}
+          <strong>{lastOrder.itemSummary}</strong> from {lastOrder.platform}.
           {onReorder && (
-            <>
-              {' — '}
-              <button
-                onClick={onReorder}
-                className="text-amber-300 font-semibold hover:text-amber-200 underline underline-offset-2"
-              >
-                order again?
-              </button>
-            </>
+            <button onClick={onReorder} className="text-link">
+              <RotateCcw aria-hidden /> Order it again
+            </button>
           )}
         </p>
       )}
-    </div>
+    </header>
   )
 }

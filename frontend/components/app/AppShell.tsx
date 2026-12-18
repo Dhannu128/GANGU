@@ -52,7 +52,7 @@ export default function AppShell({ children }: AppShellProps) {
   if (!hydrated || !auth.initialized) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader className="w-6 h-6 text-[#0f766e] animate-spin" />
+        <Loader className="w-6 h-6 text-neel animate-spin" aria-label="Loading" />
       </div>
     )
   }
@@ -61,7 +61,7 @@ export default function AppShell({ children }: AppShellProps) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
         <Logo />
-        <p className="text-[#4f6072]">Redirecting to sign in…</p>
+        <p className="text-body-muted">Redirecting to sign in…</p>
         <Link href="/signin" className="btn-primary text-sm">
           Sign in
         </Link>
@@ -72,7 +72,7 @@ export default function AppShell({ children }: AppShellProps) {
   return (
     <div className="gangu-app min-h-screen relative">
       <LeftRail />
-      <div className="lg:ml-[248px] pb-20 lg:pb-0">{children}</div>
+      <div className="app-content">{children}</div>
       <MobileNav />
     </div>
   )

@@ -13,7 +13,6 @@ import SuccessScreen from '@/components/SuccessScreen'
 import Greeting from '@/components/app/Greeting'
 import TodayPanel from '@/components/app/TodayPanel'
 import QuickReorder from '@/components/app/QuickReorder'
-import EmptyState from '@/components/app/EmptyState'
 import { AlertCircle, WifiOff } from 'lucide-react'
 
 interface RawProduct {
@@ -46,8 +45,6 @@ export default function AppHome() {
     resetSession,
     orderPlaced,
     pastOrders,
-    isProcessing,
-    agentSteps,
     settings,
   } = useGANGUStore()
 
@@ -56,6 +53,7 @@ export default function AppHome() {
   const [quoteId, setQuoteId] = useState<string | null>(null)
   const [zeptoOtpType, setZeptoOtpType] = useState<'login' | 'payment' | null>(null)
   const [requestError, setRequestError] = useState('')
+  const [lastRequest, setLastRequest] = useState('')
   const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
 
   // Abort controller for the in-flight chat/process request, so cancel can
@@ -82,6 +80,7 @@ export default function AppHome() {
       return
     }
     setRequestError('')
+    setLastRequest(message)
     abortRef.current?.abort()
     const controller = new AbortController()
     abortRef.current = controller
@@ -217,6 +216,7 @@ export default function AppHome() {
   const handleNewOrder = () => {
     resetSession()
     setQuoteId(null)
+    setLastRequest('')
   }
 
   const handleReorderLast = () => {
@@ -225,58 +225,43 @@ export default function AppHome() {
     handleUserInput(`Order ${last.itemSummary.split('·')[0].trim()}`)
   }
 
-  const isFirstUse = pastOrders.length === 0 && agentSteps.length === 0 && !isProcessing
-
   return (
-    <main className="min-h-screen pb-12">
-      <div className="max-w-7xl mx-auto px-5 md:px-8 pt-8 md:pt-10">
-        {!isOnline && (
-          <div className="status-notice offline" role="status"><WifiOff aria-hidden /><span><strong>You are offline.</strong> Voice and product search will work again after you reconnect.</span></div>
-        )}
-        {requestError && (
-          <div className="status-notice error" role="alert"><AlertCircle aria-hidden /><span>{requestError}</span><button onClick={() => setRequestError('')} aria-label="Dismiss error">Dismiss</button></div>
-        )}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* CENTER */}
-          <div className="lg:col-span-2 order-1">
-            <Greeting onReorder={pastOrders[0] ? handleReorderLast : undefined} />
+    <main className="workspace">
+      {!isOnline && (
+        <div className="status-notice is-offline" role="status"><WifiOff aria-hidden /><span><strong>You are offline.</strong> Voice and search will work again after you reconnect.</span></div>
+      )}
+      {requestError && (
+        <div className="status-notice is-error" role="alert"><AlertCircle aria-hidden /><span>{requestError}</span><button onClick={() => setRequestError('')}>Dismiss</button></div>
+      )}
 
-            <div className="surface-card p-6 md:p-9">
-              <VoiceInput onTranscription={handleUserInput} />
+      <div className="workspace-grid">
+        <div className="workspace-main">
+          <Greeting onReorder={pastOrders[0] ? handleReorderLast : undefined} />
 
-              <div className="flex items-center gap-4 my-7">
-                <div className="divider-line flex-1" />
-                <span className="text-[10px] text-slate-500 uppercase tracking-[0.25em] font-bold">
-                  or type
-                </span>
-                <div className="divider-line flex-1" />
-              </div>
+          <section className="speak-panel" aria-label="Make a request">
+            <VoiceInput onTranscription={handleUserInput} />
+            <TextInput onSend={handleUserInput} />
+          </section>
+        </div>
 
-              <TextInput onSend={handleUserInput} />
-            </div>
+        <aside className="workspace-side" aria-label="Request progress">
+          <AgentTimeline request={lastRequest || undefined}>
+            <TodayPanel />
+          </AgentTimeline>
+          <QuickReorder onPick={handleUserInput} />
+        </aside>
 
-            {isFirstUse && <EmptyState onTry={handleUserInput} />}
-
-            <ProductComparison
-              onSelectProduct={(index) => {
-                setSelectedProductIndex(index)
-                setRecommendation({
-                  ...(useGANGUStore.getState().recommendation ?? {}),
-                  selected_index: index,
-                })
-                setShowConfirmation(true)
-              }}
-            />
-          </div>
-
-          {/* RIGHT */}
-          <div className="lg:col-span-1 order-2">
-            <div className="lg:sticky lg:top-5 space-y-0">
-              <TodayPanel />
-              <AgentTimeline />
-              <QuickReorder onPick={handleUserInput} />
-            </div>
-          </div>
+        <div className="workspace-results">
+          <ProductComparison
+            onSelectProduct={(index) => {
+              setSelectedProductIndex(index)
+              setRecommendation({
+                ...(useGANGUStore.getState().recommendation ?? {}),
+                selected_index: index,
+              })
+              setShowConfirmation(true)
+            }}
+          />
         </div>
       </div>
 

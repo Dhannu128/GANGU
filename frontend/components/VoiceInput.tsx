@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
-import { Mic, MicOff, Languages } from 'lucide-react'
+import { Mic, Square } from 'lucide-react'
 import { useGANGUStore } from '@/lib/store'
 
 interface VoiceInputProps {
@@ -121,78 +121,56 @@ export default function VoiceInput({ onTranscription }: VoiceInputProps) {
   }
 
   const disabled = !isSupported || isProcessing
+  const languageHint = settings.language === 'en' ? 'English' : 'हिंदी, English or Hinglish'
 
   return (
-    <div className="flex flex-col items-center gap-7">
-      {/* Mic button with concentric rings */}
-      <div className="relative">
-        {isListening && (
+    <div className="voice-block">
+      <button
+        type="button"
+        onClick={isListening ? stopListening : startListening}
+        className={`mic-button${isListening ? ' is-listening' : ''}`}
+        disabled={disabled}
+        aria-pressed={isListening}
+        aria-label={isListening ? 'Stop listening' : 'Start speaking'}
+      >
+        {isListening ? <Square aria-hidden fill="currentColor" /> : <Mic aria-hidden strokeWidth={2.2} />}
+      </button>
+
+      <div className="voice-status" aria-live="polite">
+        {isListening ? (
           <>
-            <span className="absolute inset-0 rounded-full bg-rose-500/30 animate-ping" />
-            <span className="absolute -inset-3 rounded-full border border-rose-400/30" />
-            <span className="absolute -inset-6 rounded-full border border-rose-400/15" />
+            <p className="voice-status-title">
+              सुन रहा हूँ, listening
+              <span className="voice-wave" aria-hidden><i /><i /><i /><i /></span>
+            </p>
+            <p className="voice-status-hint">Tap the button again when you finish.</p>
+          </>
+        ) : isProcessing ? (
+          <>
+            <p className="voice-status-title">Working on your list</p>
+            <p className="voice-status-hint">Follow each check on your parchi.</p>
+          </>
+        ) : isSupported ? (
+          <>
+            <p className="voice-status-title">Tap and speak your list</p>
+            <p className="voice-status-hint">{languageHint}</p>
+          </>
+        ) : (
+          <>
+            <p className="voice-status-title">Voice is not available in this browser</p>
+            <p className="voice-status-hint">Type your list below, or open GANGU in Chrome or Edge.</p>
           </>
         )}
-
-        <button
-          onClick={isListening ? stopListening : startListening}
-          className={`mic-button ${isListening ? 'active' : disabled ? '' : 'idle'}`}
-          disabled={disabled}
-          aria-label={isListening ? 'Stop recording' : 'Start recording'}
-        >
-          {isListening ? <MicOff className="w-12 h-12" strokeWidth={2} /> : <Mic className="w-12 h-12" strokeWidth={2} />}
-        </button>
       </div>
 
       {voiceError && <p className="voice-error" role="alert">{voiceError}</p>}
 
-      {/* Status */}
-      <div className="text-center min-h-[68px]">
-        {isListening ? (
-          <div className="flex flex-col items-center gap-3 animate-fade-in">
-            <p className="text-lg font-bold text-rose-300">
-              सुन रहा हूँ <span className="text-slate-500 font-normal">·</span> Listening
-            </p>
-            <div className="flex items-end gap-1 h-4">
-              {[0, 1, 2, 3, 4].map((i) => (
-                <span
-                  key={i}
-                  className="w-1 rounded-full bg-gradient-to-t from-rose-500 to-rose-300"
-                  style={{
-                    height: '100%',
-                    animation: `voicewave 0.9s ease-in-out ${i * 0.12}s infinite`,
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="animate-fade-in">
-            <p className="text-base font-semibold text-slate-200 mb-1.5">
-              {isSupported ? 'Tap to speak' : 'Voice not supported · use Chrome or Edge'}
-            </p>
-            <p className="text-sm text-slate-500 inline-flex items-center gap-1.5">
-              <Languages className="w-3.5 h-3.5" />
-              हिंदी · English · Hinglish
-            </p>
-          </div>
-        )}
-      </div>
-
-      {/* Live transcription */}
-      {transcription && (
-        <div className="w-full max-w-xl glass rounded-2xl p-5 animate-rise">
-          <p className="text-[10px] text-amber-300 mb-2 uppercase tracking-widest font-bold">You said</p>
-          <p className="text-base text-white font-medium leading-relaxed">{transcription}</p>
+      {isListening && (
+        <div className="live-transcript" aria-live="polite">
+          <span className="sr-only">You said: </span>
+          <p className={transcription ? '' : 'is-empty'}>{transcription || 'Bolna shuru kijiye…'}</p>
         </div>
       )}
-
-      <style jsx global>{`
-        @keyframes voicewave {
-          0%, 100% { transform: scaleY(0.4); }
-          50%      { transform: scaleY(1); }
-        }
-      `}</style>
     </div>
   )
 }

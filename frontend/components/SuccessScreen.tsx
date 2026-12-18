@@ -1,37 +1,44 @@
 'use client'
 
-import { CheckCircle2, Clock, Package, RotateCcw } from 'lucide-react'
+import { CheckCircle2, FlaskConical, RotateCcw } from 'lucide-react'
 import { useGANGUStore } from '@/lib/store'
+import { useDialog } from '@/lib/useDialog'
 
 export default function SuccessScreen({ onNewOrder }: { onNewOrder: () => void }) {
   const { orderId, orderSimulated, comparison, recommendation } = useGANGUStore()
+  const dialogRef = useDialog<HTMLDivElement>(onNewOrder)
   if (!orderId) return null
-  const selectedProduct = comparison?.products[recommendation?.selected_index || 0]
+  const product = comparison?.products[recommendation?.selected_index || 0]
 
   return (
-    <div className="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-heading">
-      <div className="result-dialog">
-        <CheckCircle2 className="result-icon" aria-hidden />
-        <p className="eyebrow">{orderSimulated ? 'Safe demonstration complete' : 'Order confirmed'}</p>
-        <h2 id="result-heading">{orderSimulated ? 'No real order was placed' : 'Your order is confirmed'}</h2>
-        <p className="result-summary">
+    <div className="dialog-overlay">
+      <div ref={dialogRef} className="dialog result-dialog animate-rise" role="dialog" aria-modal="true" aria-labelledby="result-heading">
+        <span className={`result-badge ${orderSimulated ? 'is-test' : 'is-done'}`} aria-hidden>
+          {orderSimulated ? <FlaskConical /> : <CheckCircle2 />}
+        </span>
+        <h2 id="result-heading">{orderSimulated ? 'Safe test finished' : 'Order placed'}</h2>
+        <p className="dialog-lede">
           {orderSimulated
-            ? 'GANGU tested the confirmation flow using estimated or demo product data. You were not charged.'
-            : 'The shopping platform accepted your confirmed order.'}
+            ? 'GANGU ran the confirmation with estimated data. No real order was placed and you were not charged.'
+            : `${product?.platform ?? 'The store'} accepted your order.`}
         </p>
 
-        <dl className="result-details">
-          <div><dt>Reference</dt><dd>{orderId}</dd></div>
-          {selectedProduct && <>
-            <div><dt>Item</dt><dd>{selectedProduct.name}</dd></div>
-            <div><dt>Platform</dt><dd>{selectedProduct.platform}</dd></div>
-            <div><dt>{orderSimulated ? 'Estimated total' : 'Total'}</dt><dd>₹{selectedProduct.price}</dd></div>
-            {selectedProduct.delivery_time && <div><dt><Clock aria-hidden /> Delivery estimate</dt><dd>{selectedProduct.delivery_time}</dd></div>}
-          </>}
+        <dl className="bill">
+          <div><dt>Reference</dt><dd className="bill-ref">{orderId}</dd></div>
+          {product && (
+            <>
+              <div className="bill-item"><dt>Item</dt><dd><strong>{product.name}</strong><span>{product.platform}</span></dd></div>
+              {product.delivery_time && <div><dt>Delivery estimate</dt><dd>{product.delivery_time}</dd></div>}
+              <div className="bill-total"><dt>{orderSimulated ? 'Estimated total' : 'Total'}</dt><dd>₹{product.price.toLocaleString('en-IN')}</dd></div>
+            </>
+          )}
         </dl>
 
-        <button onClick={onNewOrder} className="primary-action result-action"><RotateCcw aria-hidden /> Start another request</button>
-        {!orderSimulated && <button className="secondary-action result-action"><Package aria-hidden /> Track this order</button>}
+        <div className="dialog-actions">
+          <button onClick={onNewOrder} className="btn-primary btn-large" data-autofocus>
+            <RotateCcw aria-hidden /> Start a new list
+          </button>
+        </div>
       </div>
     </div>
   )

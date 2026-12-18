@@ -7,25 +7,19 @@ import { useGANGUStore } from '@/lib/store'
 import Logo from '@/components/Logo'
 import { signOut as firebaseSignOut } from 'firebase/auth'
 import { auth as firebaseAuth } from '@/lib/firebase'
-import {
-  Mic,
-  Package,
-  ListOrdered,
-  Users,
-  Settings,
-  MapPin,
-  ChevronDown,
-  LogOut,
-  Repeat,
-} from 'lucide-react'
+import { Mic, Package, ListOrdered, Users, Settings, MapPin, ChevronUp, LogOut } from 'lucide-react'
 
-const NAV = [
-  { href: '/app',          label: 'Order',        icon: Mic },
-  { href: '/app/orders',   label: 'Past orders',  icon: Package },
-  { href: '/app/lists',    label: 'Saved lists',  icon: ListOrdered },
-  { href: '/app/family',   label: 'Family',       icon: Users },
-  { href: '/app/settings', label: 'Settings',     icon: Settings },
+export const NAV = [
+  { href: '/app', label: 'Order', short: 'Order', icon: Mic },
+  { href: '/app/orders', label: 'Past orders', short: 'Orders', icon: Package },
+  { href: '/app/lists', label: 'Saved lists', short: 'Lists', icon: ListOrdered },
+  { href: '/app/family', label: 'Family', short: 'Family', icon: Users },
+  { href: '/app/settings', label: 'Settings', short: 'You', icon: Settings },
 ]
+
+export function isActivePath(pathname: string, href: string) {
+  return href === '/app' ? pathname === '/app' : pathname.startsWith(href)
+}
 
 export default function LeftRail() {
   const pathname = usePathname()
@@ -51,86 +45,57 @@ export default function LeftRail() {
     .toUpperCase()
 
   return (
-    <aside className="hidden lg:flex lg:flex-col lg:w-[248px] lg:fixed lg:inset-y-0 lg:left-0 z-30 border-r border-[#d4dee8] bg-white">
-      {/* Logo */}
-      <Link href="/" className="flex items-center gap-2.5 h-[76px] px-5 border-b border-[#d4dee8]">
-        <Logo size={32} />
-        <div className="flex flex-col leading-none">
-          <span className="font-display font-extrabold text-base tracking-tight">GANGU</span>
-          <span className="text-[9px] text-slate-500 font-bold uppercase tracking-[0.2em] mt-0.5">
-            grocery · by voice
-          </span>
-        </div>
+    <aside className="app-rail" aria-label="GANGU">
+      <Link href="/" className="rail-brand">
+        <Logo size={36} />
+        <span>
+          <strong>GANGU</strong>
+          <small>grocery help by voice</small>
+        </span>
       </Link>
 
-      {/* Nav */}
-      <nav className="flex-1 px-3 py-5 space-y-0.5">
+      <nav className="rail-nav" aria-label="Main">
         {NAV.map((item) => {
-          const isActive = item.href === '/app' ? pathname === '/app' : pathname.startsWith(item.href)
+          const active = isActivePath(pathname, item.href)
           const Icon = item.icon
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all ${
-                isActive
-                  ? 'bg-[#ddf3f0] border border-[#9ed7d0] text-[#0a4f4a]'
-                  : 'text-[#4f6072] hover:text-[#0a4f4a] hover:bg-[#eef4f8] border border-transparent'
-              }`}
-            >
-              <Icon className="w-4 h-4 flex-shrink-0" strokeWidth={isActive ? 2.5 : 2} />
+            <Link key={item.href} href={item.href} aria-current={active ? 'page' : undefined}>
+              <Icon aria-hidden strokeWidth={active ? 2.4 : 2} />
               {item.label}
             </Link>
           )
         })}
       </nav>
 
-      {/* Address pill */}
-      <div className="px-3 pb-3">
-        <Link
-          href="/app/settings"
-          className="block px-3 py-3 rounded-xl bg-[#eef4f8] border border-[#d4dee8] hover:border-[#0f766e] transition-all"
-        >
-          <div className="flex items-start gap-2.5">
-            <MapPin className="w-4 h-4 text-[#0f766e] flex-shrink-0 mt-0.5" />
-            <div className="min-w-0 flex-1">
-              <p className="text-[10px] uppercase tracking-widest font-bold text-slate-500 mb-0.5">
-                Delivering to
-              </p>
-              <p className="text-xs text-slate-200 font-semibold leading-snug truncate">
-                {settings.address || 'Add delivery address'}
-              </p>
-            </div>
-            <Repeat className="w-3.5 h-3.5 text-slate-500 flex-shrink-0" />
-          </div>
-        </Link>
-      </div>
+      <Link href="/app/settings" className="rail-address">
+        <MapPin aria-hidden />
+        <span>
+          <small>Delivering to</small>
+          <strong>{settings.address || 'Add a delivery address'}</strong>
+        </span>
+      </Link>
 
-      {/* User menu */}
-      <div className="border-t border-[#d4dee8] p-3 relative">
+      <div className="rail-user">
         {menuOpen && (
-          <div className="absolute bottom-full left-3 right-3 mb-2 surface-card p-2 animate-fade-in">
-            <button
-              onClick={handleSignOut}
-              className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-rose-300 hover:bg-rose-500/10 transition-all"
-            >
-              <LogOut className="w-4 h-4" />
+          <div className="rail-menu" role="menu">
+            <button role="menuitem" onClick={handleSignOut}>
+              <LogOut aria-hidden />
               Sign out
             </button>
           </div>
         )}
         <button
-          onClick={() => setMenuOpen((o) => !o)}
-          className="w-full flex items-center gap-3 px-2 py-2 rounded-xl hover:bg-[#eef4f8] transition-all"
+          className="rail-user-button"
+          onClick={() => setMenuOpen((open) => !open)}
+          aria-expanded={menuOpen}
+          aria-haspopup="menu"
         >
-          <div className="w-9 h-9 rounded-full bg-[#ddf3f0] flex items-center justify-center font-display font-extrabold text-[#0a4f4a] text-sm">
-            {initials}
-          </div>
-          <div className="flex-1 min-w-0 text-left">
-            <p className="text-sm font-semibold text-white truncate">{user?.name || 'Guest'}</p>
-            <p className="text-[10px] text-slate-500 truncate">{user?.phone || 'Read-only'}</p>
-          </div>
-          <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
+          <span className="rail-avatar" aria-hidden>{initials}</span>
+          <span className="rail-user-name">
+            <strong>{user?.name || 'Guest'}</strong>
+            <small>{user?.phone || user?.email || 'Signed in'}</small>
+          </span>
+          <ChevronUp aria-hidden className={menuOpen ? '' : 'rotate-180'} />
         </button>
       </div>
     </aside>

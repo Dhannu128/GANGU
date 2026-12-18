@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useGANGUStore, type FamilyMember } from '@/lib/store'
-import { Users, UserPlus, Phone, Shield, Trash2, X, Heart } from 'lucide-react'
+import { Users, UserPlus, Phone, Shield, Trash2, X } from 'lucide-react'
 
 const PERMISSION_LABEL: Record<FamilyMember['permissions'][number], string> = {
   view: 'Help review',
@@ -41,15 +41,11 @@ export default function FamilyPage() {
   }
 
   return (
-    <main className="min-h-screen pb-12">
-      <div className="max-w-4xl mx-auto px-5 md:px-8 pt-8 md:pt-10">
-        <header className="mb-8 flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <main className="account-page is-narrow">
+      <div>
+        <header className="account-head flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <span className="pill-cyan mb-3 inline-flex">
-              <Heart className="w-3 h-3" />
-              For families
-            </span>
-            <h1 className="text-display text-3xl md:text-4xl mb-2">Family</h1>
+            <h1>Family</h1>
             <p className="text-slate-400 max-w-xl">
               Keep trusted household contacts and note how they may help. This information is saved
               only in this browser; GANGU does not send an invitation or grant account access yet.
@@ -96,7 +92,7 @@ export default function FamilyPage() {
               />
             </div>
 
-            <p className="text-xs uppercase tracking-widest font-bold text-slate-500 mb-1">Support notes</p>
+            <p className="text-sm font-bold text-slate-500 mb-1">Support notes</p>
             <p className="text-xs text-slate-500 mb-3">These choices do not grant account permissions.</p>
             <div className="flex flex-wrap gap-2 mb-5">
               {(['view', 'order', 'pay'] as const).map((p) => {
@@ -107,7 +103,7 @@ export default function FamilyPage() {
                     onClick={() => togglePerm(p)}
                     className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
                       on
-                        ? 'bg-amber-500/15 border-amber-500/45 text-amber-200'
+                        ? 'bg-neel border-neel !text-white'
                         : 'bg-white/[0.04] border-white/10 text-slate-400 hover:border-white/20'
                     }`}
                   >

@@ -11,9 +11,9 @@ interface TextInputProps {
 const SUGGESTIONS = [
   '2 kg atta order karo',
   'Doodh khatam ho gaya',
-  'White chane le aao',
-  'Order milk and bread',
+  'Ek litre sarson ka tel',
   'Chai patti chahiye',
+  'Order milk and bread',
 ]
 
 export default function TextInput({ onSend }: TextInputProps) {
@@ -28,49 +28,39 @@ export default function TextInput({ onSend }: TextInputProps) {
     }
   }
 
-  const handleSuggestionClick = (s: string) => {
-    if (!isProcessing) onSend(s)
-  }
-
   return (
-    <div className="w-full">
-      {/* Suggestions */}
+    <div className="type-block">
+      <form onSubmit={handleSubmit} className="request-form">
+        <label htmlFor="request-field" className="request-label">Or write it here</label>
+        <div className="request-row">
+          <input
+            id="request-field"
+            type="text"
+            value={message}
+            onChange={(e) => setMessage(e.target.value)}
+            placeholder="2 kg atta aur ek litre doodh"
+            disabled={isProcessing}
+            autoComplete="off"
+            className="request-field"
+          />
+          <button type="submit" disabled={!message.trim() || isProcessing} aria-label="Send list" className="request-send">
+            <ArrowUp aria-hidden strokeWidth={2.6} />
+          </button>
+        </div>
+      </form>
+
       {!isProcessing && message === '' && (
-        <div className="request-suggestions">
-          <span>
-            Try saying
-          </span>
-          {SUGGESTIONS.map((suggestion, i) => (
-            <button
-              key={i}
-              onClick={() => handleSuggestionClick(suggestion)}
-              className="suggestion-chip"
-            >
-              {suggestion}
-            </button>
-          ))}
+        <div className="request-suggestions" role="group" aria-label="Example requests">
+          <span>Try one:</span>
+          <div className="suggestion-row">
+            {SUGGESTIONS.map((suggestion) => (
+              <button key={suggestion} type="button" onClick={() => onSend(suggestion)} className="suggestion-chip">
+                {suggestion}
+              </button>
+            ))}
+          </div>
         </div>
       )}
-
-      {/* Input */}
-      <form onSubmit={handleSubmit} className="request-form">
-        <input
-          type="text"
-          value={message}
-          onChange={(e) => setMessage(e.target.value)}
-          placeholder="Type your request, e.g. '2 kg atta order karo'"
-          disabled={isProcessing}
-          className="request-field"
-        />
-        <button
-          type="submit"
-          disabled={!message.trim() || isProcessing}
-          aria-label="Send"
-          className="request-send"
-        >
-          <ArrowUp className="w-5 h-5" strokeWidth={2.5} />
-        </button>
-      </form>
     </div>
   )
 }

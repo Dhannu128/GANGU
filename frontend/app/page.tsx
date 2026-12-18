@@ -1,87 +1,64 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import {
-  ArrowRight, BadgeCheck, Check, ChevronDown, Eye, Globe2,
-  ListChecks, LockKeyhole, Menu, Mic, Pause, Play, Search, ShieldCheck,
-  ShoppingBasket, Smartphone, Users,
-} from 'lucide-react'
+import { Check, ChevronDown, Eye, LockKeyhole, Menu, Mic, ShieldCheck, ShoppingBasket, ListChecks, Type, X } from 'lucide-react'
 import Logo from '@/components/Logo'
 import { useGANGUStore } from '@/lib/store'
 
-const SAMPLE_REQUESTS = [
+const SAMPLES = [
   {
-    label: 'Morning basics', request: '“Do kilo atta aur ek litre doodh”',
-    result: '2 items understood', detail: 'Atta · 2 kg  /  Milk · 1 litre', note: 'Quantities retained',
+    label: 'Morning basics',
+    request: 'Do kilo atta aur ek litre doodh',
+    items: [{ name: 'Atta, whole wheat', qty: '2 kg' }, { name: 'Milk, toned', qty: '1 litre' }],
+    note: 'Quantities kept exactly as you said them',
   },
   {
-    label: 'Breakfast help', request: '“Diabetes-friendly breakfast items”',
-    result: 'Preference understood', detail: 'Lower-sugar options · final review required', note: 'Preference stays visible',
+    label: 'Breakfast help',
+    request: 'Papa ke liye sugar-free nashta',
+    items: [{ name: 'Oats, no added sugar', qty: '1 pack' }, { name: 'Multigrain bread', qty: '1 loaf' }],
+    note: 'Your preference stays on the list',
   },
   {
-    label: 'Weekly repeat', request: '“Repeat my weekly grocery list”',
-    result: 'Saved list prepared', detail: '6 browser-saved items · fully editable', note: 'No order is placed',
-  },
-] as const
-
-const FEATURES = [
-  {
-    icon: Mic, title: 'Ask naturally',
-    copy: 'Speak or type in Hindi, English, or Hinglish without learning commands or navigating complicated menus.',
-    example: '“Aadha kilo dal aur chai patti”', result: 'Everyday words become a clear request',
-    facts: ['Voice and text', 'Mixed-language input'], status: 'Available now', tone: 'saffron',
-  },
-  {
-    icon: Search, title: 'Understand and compare',
-    copy: 'GANGU structures quantities and preferences, then explains price, source, delivery estimate, and why an option was suggested.',
-    example: '₹119 · estimated · source shown', result: 'Choices keep their context',
-    facts: ['Ambiguity checked', 'Source labelled'], status: 'Provider dependent', tone: 'indigo',
-  },
-  {
-    icon: BadgeCheck, title: 'Review and confirm',
-    copy: 'Product, address, payment preference, and transaction mode appear together before any final confirmation.',
-    example: 'Product · address · payment · mode', result: 'You make the final decision',
-    facts: ['Review required', 'No automatic purchase'], status: 'Available now', tone: 'teal',
-  },
-  {
-    icon: Eye, title: 'Accessible and secure',
-    copy: 'Larger text, higher contrast, Firebase sign-in, and verified backend tokens reduce effort while protecting requests.',
-    example: 'Google or phone OTP · comfort controls', result: 'Less strain and clearer control',
-    facts: ['Saved preference', 'Verified sign-in'], status: 'Available now', tone: 'green',
+    label: 'Weekly repeat',
+    request: 'Pichhle hafte wali list repeat karo',
+    items: [{ name: 'Saved list, 6 items', qty: 'edit first' }, { name: 'Tea leaves', qty: '250 g' }],
+    note: 'Nothing is ordered until you check it',
   },
 ] as const
 
-const HOW_STEPS = [
-  { number: '01', title: 'Say or type your list', copy: 'Use everyday language—short and mixed-language requests are welcome.', traceTitle: 'Request captured', traceCopy: '“2 kg atta aur 1 litre doodh”', facts: ['Voice or text', 'Hindi · English · Hinglish'], icon: Mic, tone: 'saffron' },
-  { number: '02', title: 'GANGU understands the need', copy: 'The request becomes a structured grocery list so you can spot mistakes before a search begins.', traceTitle: 'Intent understood', traceCopy: 'Atta · 2 kg  /  Milk · 1 litre', facts: ['Quantities retained', 'Ambiguity checked'], icon: ListChecks, tone: 'indigo' },
-  { number: '03', title: 'Available choices are compared', copy: 'Results retain their price source, delivery estimate, and live or estimated status.', traceTitle: 'Options compared', traceCopy: '3 options · suggested ₹119', facts: ['Source labelled', 'Reason shown'], icon: Search, tone: 'teal' },
-  { number: '04', title: 'You review and decide', copy: 'The important details appear together. Safe demo mode cannot place a real order.', traceTitle: 'Waiting for you', traceCopy: 'Final confirmation required', facts: ['Address checked', 'No automatic purchase'], icon: BadgeCheck, tone: 'green' },
+const STEPS = [
+  { title: 'Say or type your list', copy: 'Use everyday words in Hindi, English or Hinglish. No commands to learn.', example: 'aadha kilo dal aur chai patti', hand: true },
+  { title: 'GANGU writes it down', copy: 'Your words become a clear list with quantities, so you can spot a mistake early.', example: 'Toor dal 500 g, tea 250 g', hand: false },
+  { title: 'Stores are compared', copy: 'Price, delivery time and whether the data is live or estimated, side by side.', example: 'Zepto ₹119 live, 12 min', hand: false },
+  { title: 'You say yes, or not', copy: 'Item, address, payment and total on one screen. Nothing is bought before you confirm.', example: 'Confirm order, ₹119', hand: false },
+] as const
+
+const STATUS = [
+  { icon: LockKeyhole, title: 'Secure sign-in', copy: 'Google or Indian mobile OTP through Firebase. Every request is checked on the server.', state: 'Working now', tone: 'ok' },
+  { icon: ShieldCheck, title: 'Review before ordering', copy: 'Item, price, address, payment and data source appear together before you confirm.', state: 'Working now', tone: 'ok' },
+  { icon: ListChecks, title: 'Lists, family and preferences', copy: 'Saved in this browser for now. Syncing across devices is planned.', state: 'This device only', tone: 'local' },
+  { icon: ShoppingBasket, title: 'Swiggy Instamart', copy: 'Builders Club approval received. Connection and credentials are being set up, so Swiggy checkout is not live yet.', state: 'Being connected', tone: 'pending' },
 ] as const
 
 const FAQS = [
-  ['Does GANGU place orders automatically?', 'No. Every option reaches a final review first. Real purchasing remains disabled unless the backend safety switches and verified live provider data are deliberately enabled.'],
-  ['Are prices and availability live?', 'Only when a connected provider returns verified live data. Estimated and demonstration results are labelled clearly and must not be treated as current store inventory.'],
-  ['Which languages can I use?', 'You can speak or type in Hindi, English, or natural Hinglish. Speech recognition quality still depends on your browser and microphone.'],
-  ['Can I use GANGU without voice?', 'Yes. Text input is always available, including when speech recognition is unsupported or microphone permission is denied.'],
-  ['How does sign-in work?', 'Google sign-in and Indian mobile OTP use Firebase Authentication. The backend validates Firebase ID tokens before allowing protected requests.'],
-  ['Is the Swiggy integration live?', 'Swiggy Builders Club approval has been received. Instamart MCP onboarding and credential provisioning are still in progress, so GANGU does not yet imply that Swiggy checkout is live.'],
+  ['Does GANGU order things on its own?', 'No. Every option goes to a review screen first, and real purchasing stays switched off unless the backend safety settings and live store data are both enabled.'],
+  ['Are prices and stock live?', 'Only when a connected store returns live data, and then it says "Live price". Estimated and demo results are labelled so you never mistake them for current stock.'],
+  ['Which languages can I use?', 'Hindi, English or a mix of both. How well speech is recognised depends on your browser and microphone.'],
+  ['Can I use it without speaking?', 'Yes. Typing always works, including when the microphone is blocked or the browser has no voice support.'],
+  ['How does sign-in work?', 'With Google or a one-time code sent to an Indian mobile number. GANGU will never ask you for that code by phone or chat.'],
+  ['Is Swiggy connected?', 'Not yet. Approval has come through and the connection is being set up. GANGU will say clearly when Swiggy checkout is live.'],
 ] as const
 
 export default function Home() {
   const auth = useGANGUStore((state) => state.auth)
   const settings = useGANGUStore((state) => state.settings)
   const updateSettings = useGANGUStore((state) => state.updateSettings)
-  const [activeSample, setActiveSample] = useState(0)
-  const [activeFeature, setActiveFeature] = useState(0)
-  const [activeTrace, setActiveTrace] = useState(0)
-  const [isTracePlaying, setIsTracePlaying] = useState(true)
-  const [isTraceVisible, setIsTraceVisible] = useState(false)
-  const howSectionRef = useRef<HTMLElement | null>(null)
+  const [active, setActive] = useState(0)
+  const [menuOpen, setMenuOpen] = useState(false)
   const destination = auth.isAuthenticated ? '/app' : '/signup'
-  const actionLabel = auth.isAuthenticated ? 'Open GANGU' : 'Start with GANGU'
-  const ActiveFeatureIcon = FEATURES[activeFeature].icon
-  const ActiveTraceIcon = HOW_STEPS[activeTrace].icon
+  const actionLabel = auth.isAuthenticated ? 'Open your list' : 'Start your list'
+  const sample = SAMPLES[active]
 
   useEffect(() => {
     document.documentElement.classList.toggle('gangu-large-text', settings.largerText)
@@ -89,222 +66,189 @@ export default function Home() {
     return () => document.documentElement.classList.remove('gangu-large-text', 'gangu-high-contrast')
   }, [settings.largerText, settings.higherContrast])
 
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const followMotionPreference = () => {
-      if (media.matches) setIsTracePlaying(false)
-    }
-    followMotionPreference()
-    media.addEventListener('change', followMotionPreference)
-    return () => media.removeEventListener('change', followMotionPreference)
-  }, [])
-
-  useEffect(() => {
-    const section = howSectionRef.current
-    if (!section || !('IntersectionObserver' in window)) {
-      setIsTraceVisible(true)
-      return
-    }
-    const observer = new IntersectionObserver(
-      ([entry]) => setIsTraceVisible(entry.isIntersecting),
-      { threshold: 0.35 },
-    )
-    observer.observe(section)
-    return () => observer.disconnect()
-  }, [])
-
-  useEffect(() => {
-    if (!isTracePlaying || !isTraceVisible) return
-    const timer = window.setInterval(
-      () => setActiveTrace((current) => (current + 1) % HOW_STEPS.length),
-      3600,
-    )
-    return () => window.clearInterval(timer)
-  }, [isTracePlaying, isTraceVisible])
-
-  const selectTrace = (index: number) => {
-    setActiveTrace(index)
-    setIsTracePlaying(false)
-  }
+  const closeMenu = () => setMenuOpen(false)
 
   return (
-    <main className={`marketing-page home-page${settings.largerText ? ' home-page-large-text' : ''}${settings.higherContrast ? ' home-page-high-contrast' : ''}`}>
-      <header className="home-header">
-        <Link href="/" className="brand-lockup" aria-label="GANGU home">
-          <Logo size={40} /><span><strong>GANGU</strong><small>grocery help · by voice</small></span>
+    <div className="site">
+      <a href="#main" className="skip-link">Skip to content</a>
+      <header className="site-header">
+        <Link href="/" className="site-brand" aria-label="GANGU home">
+          <Logo size={40} />
+          <span><strong>GANGU</strong><small>grocery help by voice</small></span>
         </Link>
-        <nav className="desktop-home-nav" aria-label="Main navigation">
-          <a href="#sample">Try a sample</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#safety">Safety</a>
+        <nav className="site-nav" aria-label="Main">
+          <a href="#how">How it works</a>
+          <a href="#comfort">Comfort</a>
+          <a href="#status">What works today</a>
+          <a href="#questions">Questions</a>
         </nav>
-        <div className="header-actions">
-          {!auth.isAuthenticated && <Link href="/signin" className="header-signin">Sign in</Link>}
-          <Link href={destination} className="header-action">{auth.isAuthenticated ? 'Open GANGU' : 'Try GANGU'}</Link>
-          <details className="mobile-home-menu">
-            <summary aria-label="Open navigation"><Menu aria-hidden /></summary>
-            <div className="mobile-home-panel">
-              <div className="mobile-menu-title"><span>Explore GANGU</span></div>
-              <a href="#sample" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Try a sample</a>
-              <a href="#features" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Features</a>
-              <a href="#how" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>How it works</a>
-              <a href="#safety" onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>Safety</a>
-              <Link href={destination} onClick={(event) => event.currentTarget.closest('details')?.removeAttribute('open')}>{actionLabel}</Link>
-            </div>
-          </details>
+        <div className="site-actions">
+          {!auth.isAuthenticated && <Link href="/signin" className="site-signin">Sign in</Link>}
+          <Link href={destination} className="btn-primary">{auth.isAuthenticated ? 'Open GANGU' : 'Get started'}</Link>
+          <button className="site-menu-button" aria-expanded={menuOpen} aria-controls="site-menu" onClick={() => setMenuOpen((o) => !o)}>
+            {menuOpen ? <X aria-hidden /> : <Menu aria-hidden />}
+            <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span>
+          </button>
         </div>
+        {menuOpen && (
+          <nav id="site-menu" className="site-menu" aria-label="Mobile">
+            <a href="#how" onClick={closeMenu}>How it works</a>
+            <a href="#comfort" onClick={closeMenu}>Comfort</a>
+            <a href="#status" onClick={closeMenu}>What works today</a>
+            <a href="#questions" onClick={closeMenu}>Questions</a>
+            {!auth.isAuthenticated && <Link href="/signin" onClick={closeMenu}>Sign in</Link>}
+          </nav>
+        )}
       </header>
 
-      <section className="home-hero" aria-labelledby="home-title">
-        <div className="home-hero-copy">
-          <p className="eyebrow">Simple grocery help for everyday India</p>
-          <h1 id="home-title">Say what you need. Stay in control.</h1>
-          <p className="home-hero-lede">Speak or type your grocery list naturally. GANGU organizes it, explains the available choices, and always asks before anything happens.</p>
-          <div className="hero-actions">
-            <Link href={destination} className="primary-action"><Mic aria-hidden />{actionLabel}</Link>
-            <a href="#sample" className="secondary-action">Try a safe sample <ArrowRight aria-hidden /></a>
-          </div>
-          <div className="language-line" aria-label="Supported languages"><Globe2 aria-hidden /><span><strong>हिन्दी</strong><i />English<i />Hinglish</span></div>
-          <p className="hero-control-note"><ShieldCheck aria-hidden /> No purchase without your explicit confirmation.</p>
-        </div>
-
-        <div id="sample" className="product-story" aria-label="Safe example request">
-          <div className="story-header"><div><span className="service-dot" /> Try a sample</div><span>No order placed</span></div>
-          <div className="story-samples" role="group" aria-label="Choose a sample grocery request">
-            {SAMPLE_REQUESTS.map((sample, index) => <button key={sample.label} type="button" aria-pressed={activeSample === index} onClick={() => setActiveSample(index)}>{sample.label}</button>)}
-          </div>
-          <div className="story-body" aria-live="polite">
-            <div className="story-market-mark" aria-hidden><ShoppingBasket /><span>आज की सूची</span></div>
-            <div className="sample-request"><Mic aria-hidden /><span><small>You say or type</small><strong>{SAMPLE_REQUESTS[activeSample].request}</strong></span></div>
-            <div className="sample-result"><ListChecks aria-hidden /><span><small>GANGU understood</small><strong>{SAMPLE_REQUESTS[activeSample].result}</strong><p>{SAMPLE_REQUESTS[activeSample].detail}</p></span></div>
-            <div className="sample-note"><Check aria-hidden />{SAMPLE_REQUESTS[activeSample].note}</div>
-          </div>
-          <p className="story-caption">This preview explains the workflow. It does not use live provider data or place an order.</p>
-        </div>
-      </section>
-
-      <section className="home-principles" aria-label="GANGU product principles">
-        <p>Made for real households</p>
-        <div><strong>Voice first</strong><span>with a clear text alternative</span></div>
-        <div><strong>Plain language</strong><span>instead of technical steps</span></div>
-        <div><strong>Honest labels</strong><span>for live, estimated, and demo data</span></div>
-      </section>
-
-      <section id="features" className="home-section feature-section">
-        <div className="section-kicker"><p className="eyebrow">Four things that matter</p><span>Clear capabilities, without feature overload</span></div>
-        <div className="feature-heading"><h2>Less app to learn.<br />More useful help.</h2><p>Every part of GANGU supports one calm path: ask, understand, compare, and decide.</p></div>
-        <div className="feature-showcase">
-          <div className="feature-selector" role="group" aria-label="Explore GANGU capabilities">
-            {FEATURES.map((feature, index) => {
-              const Icon = feature.icon
-              return <button key={feature.title} type="button" aria-pressed={activeFeature === index} aria-controls="feature-detail" className={`feature-choice feature-choice-${feature.tone}`} onClick={() => setActiveFeature(index)}><span><Icon aria-hidden /></span><strong>{feature.title}</strong><small>{String(index + 1).padStart(2, '0')}</small></button>
-            })}
-          </div>
-          <div id="feature-detail" role="region" aria-live="polite" className={`feature-stage feature-stage-${FEATURES[activeFeature].tone}`}>
-            <div className="feature-stage-top"><span>Capability {String(activeFeature + 1).padStart(2, '0')}</span><strong>{FEATURES[activeFeature].status}</strong></div>
-            <div className="feature-stage-icon"><ActiveFeatureIcon aria-hidden /></div>
-            <p className="feature-stage-label">{FEATURES[activeFeature].result}</p>
-            <h3>{FEATURES[activeFeature].title}</h3>
-            <p>{FEATURES[activeFeature].copy}</p>
-            <div className="feature-example"><span>In practice</span><strong>{FEATURES[activeFeature].example}</strong></div>
-            <div className="feature-stage-facts">{FEATURES[activeFeature].facts.map((fact) => <span key={fact}><Check aria-hidden />{fact}</span>)}</div>
-          </div>
-        </div>
-        <div className="supporting-features" aria-label="More GANGU features">
-          <span><ListChecks aria-hidden /><strong>Saved lists</strong> Browser-local and editable</span>
-          <span><Eye aria-hidden /><strong>Comfort controls</strong> Larger text and contrast</span>
-          <span><LockKeyhole aria-hidden /><strong>Secure sign-in</strong> Google and phone OTP</span>
-          <span><BadgeCheck aria-hidden /><strong>Visible progress</strong> No mystery spinner</span>
-        </div>
-      </section>
-
-      <section id="how" ref={howSectionRef} className="home-section how-section" onFocusCapture={() => setIsTracePlaying(false)}>
-        <div className="how-intro">
-          <p className="eyebrow">Follow one request</p>
-          <h2>See how your words become a decision.</h2>
-          <p>Watch one request move through GANGU automatically, or pause and select any step to inspect it at your own pace.</p>
-          <div className="trace-playback">
-            <button type="button" aria-pressed={isTracePlaying} onClick={() => setIsTracePlaying((playing) => !playing)}>
-              {isTracePlaying ? <Pause aria-hidden /> : <Play aria-hidden />}
-              {isTracePlaying ? 'Pause trace' : 'Play trace'}
-            </button>
-            <span><i className={isTracePlaying ? 'running' : ''} />{isTracePlaying ? 'Running automatically' : 'Paused for you'}</span>
-          </div>
-          <div id="request-trace-detail" className={`request-trace trace-stage-${HOW_STEPS[activeTrace].tone}`} role="region" aria-live={isTracePlaying ? 'off' : 'polite'} aria-atomic="true" aria-label={`Selected request stage: ${HOW_STEPS[activeTrace].traceTitle}`}>
-            <div className="trace-auto-progress" aria-hidden><span key={activeTrace} className={isTracePlaying && isTraceVisible ? 'running' : ''} /></div>
-            <div className="trace-route" aria-hidden>
-              <span className="trace-route-fill" style={{ height: `${(activeTrace / (HOW_STEPS.length - 1)) * 100}%` }} />
-              {HOW_STEPS.map((step, index) => {
-                const Icon = step.icon
-                return <span key={step.number} className={`trace-node trace-node-${step.tone} ${index === activeTrace ? 'active' : ''} ${index < activeTrace ? 'complete' : ''}`}><Icon /></span>
-              })}
+      <main id="main">
+        <section className="hero" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <h1 id="hero-title">Say your list the way you&apos;d tell the kirana bhaiya.</h1>
+            <p className="hero-lede">
+              Speak or type in Hindi, English or Hinglish. GANGU writes it down, compares stores, and waits for your yes before anything is ordered.
+            </p>
+            <div className="hero-actions">
+              <Link href={destination} className="btn-speak"><Mic aria-hidden /> {actionLabel}</Link>
+              <a href="#how" className="btn-secondary">See how it works</a>
             </div>
-            <div className="trace-output">
-              <div className="trace-output-top"><span>Selected explanation</span><strong>{activeTrace + 1} / {HOW_STEPS.length}</strong></div>
-              <div className="trace-icon"><ActiveTraceIcon aria-hidden /></div>
-              <p>{HOW_STEPS[activeTrace].traceTitle}</p>
-              <h3>{HOW_STEPS[activeTrace].traceCopy}</h3>
-              <div className="trace-facts">{HOW_STEPS[activeTrace].facts.map((fact) => <span key={fact}><Check aria-hidden />{fact}</span>)}</div>
+            <p className="hero-promise"><ShieldCheck aria-hidden /> Nothing is bought without your confirmation.</p>
+          </div>
+
+          <figure className="hero-parchi" aria-labelledby="sample-caption">
+            <div className="sample-tabs" role="tablist" aria-label="Sample requests">
+              {SAMPLES.map((s, index) => (
+                <button
+                  key={s.label}
+                  role="tab"
+                  id={`sample-tab-${index}`}
+                  aria-selected={active === index}
+                  aria-controls="sample-panel"
+                  tabIndex={active === index ? 0 : -1}
+                  onClick={() => setActive(index)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+                      const next = (index + (e.key === 'ArrowRight' ? 1 : SAMPLES.length - 1)) % SAMPLES.length
+                      setActive(next)
+                      document.getElementById(`sample-tab-${next}`)?.focus()
+                    }
+                  }}
+                >
+                  {s.label}
+                </button>
+              ))}
             </div>
-            <p className="trace-caption">This is an explanation of the workflow, not a claim that live provider access is available.</p>
+            <div id="sample-panel" role="tabpanel" aria-labelledby={`sample-tab-${active}`} className="parchi-sheet hero-sheet" key={active}>
+              <p className="sheet-label">You say</p>
+              <p className="sheet-hand">{sample.request}</p>
+              <p className="sheet-label">GANGU writes</p>
+              <ul className="sheet-items">
+                {sample.items.map((item, i) => (
+                  <li key={item.name} style={{ animationDelay: `${0.9 + i * 0.25}s` }}>
+                    <Check aria-hidden strokeWidth={3} />
+                    <span>{item.name}</span>
+                    <strong>{item.qty}</strong>
+                  </li>
+                ))}
+              </ul>
+              <p className="sheet-note" style={{ animationDelay: '1.5s' }}>{sample.note}</p>
+            </div>
+            <figcaption id="sample-caption">A sample of how GANGU reads a request. It uses no live store data.</figcaption>
+          </figure>
+        </section>
+
+        <section id="how" className="band how" aria-labelledby="how-title">
+          <div className="band-inner">
+            <h2 id="how-title">From your words to your doorstep, in four steps</h2>
+            <ol className="how-steps">
+              {STEPS.map((step, index) => (
+                <li key={step.title}>
+                  <span className="how-number" aria-hidden>{index + 1}</span>
+                  <h3>{step.title}</h3>
+                  <p>{step.copy}</p>
+                  <p className={step.hand ? 'how-example is-hand' : 'how-example'}>{step.example}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-        </div>
-        <ol className="how-timeline">
-          {HOW_STEPS.map((step, index) => (
-            <li key={step.number} className={`timeline-${step.tone} ${activeTrace === index ? 'active' : ''}`}>
-              <button type="button" aria-pressed={activeTrace === index} aria-controls="request-trace-detail" onClick={() => selectTrace(index)}>
-                <span className="step-marker"><step.icon aria-hidden /><b>{step.number}</b></span><div><h3>{step.title}</h3><p>{step.copy}</p><small>{activeTrace === index ? 'Selected stage' : 'Select to inspect this stage'} <ArrowRight aria-hidden /></small>{activeTrace === index && <div className="mobile-trace-detail"><strong>{step.traceTitle}</strong><span>{step.traceCopy}</span></div>}</div>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </section>
+        </section>
 
-      <section className="home-section access-section">
-        <div className="access-visual">
-          <p className="access-preview-label">Preview comfort controls</p>
-          <div className="access-phone" aria-hidden>
-            <span>GANGU</span><div className="access-mic"><Mic /></div><strong>Tap to speak</strong><small>or type your list below</small><div className="access-input">Atta, doodh, chai…</div>
+        <section id="comfort" className="band comfort" aria-labelledby="comfort-title">
+          <div className="band-inner comfort-grid">
+            <div className="comfort-copy">
+              <h2 id="comfort-title">Made for parents and grandparents, and the family helping them</h2>
+              <p>Big buttons, readable text and plain words. If reading is hard, make the text larger or the contrast stronger. GANGU remembers your choice on this device.</p>
+              <ul className="comfort-list">
+                <li><Mic aria-hidden /><span><strong>One big button to speak.</strong> Typing is always there too.</span></li>
+                <li><Type aria-hidden /><span><strong>Text you can read without glasses.</strong> 18px to start, larger if you like.</span></li>
+                <li><Eye aria-hidden /><span><strong>Clear status at every step.</strong> No spinning wheel with no explanation.</span></li>
+              </ul>
+            </div>
+            <div className="comfort-try">
+              <p className="comfort-try-title">Try it on this page</p>
+              <div className="comfort-toggles" role="group" aria-label="Reading comfort">
+                <button type="button" aria-pressed={settings.largerText} onClick={() => updateSettings({ largerText: !settings.largerText })}>
+                  <span className="toggle-track" aria-hidden><span /></span> Larger text
+                </button>
+                <button type="button" aria-pressed={settings.higherContrast} onClick={() => updateSettings({ higherContrast: !settings.higherContrast })}>
+                  <span className="toggle-track" aria-hidden><span /></span> Stronger contrast
+                </button>
+              </div>
+              <div className="comfort-preview" aria-hidden>
+                <span className="comfort-mic"><Mic /></span>
+                <p>Tap and speak your list</p>
+                <p className="comfort-preview-hand">ek packet namak</p>
+              </div>
+            </div>
           </div>
-          <div className="comfort-controls" role="group" aria-label="Preview accessibility preferences">
-            <button type="button" aria-pressed={settings.largerText} onClick={() => updateSettings({ largerText: !settings.largerText })}><strong>Aa</strong> Larger text</button>
-            <button type="button" aria-pressed={settings.higherContrast} onClick={() => updateSettings({ higherContrast: !settings.higherContrast })}><Eye aria-hidden /> Higher contrast</button>
+        </section>
+
+        <section id="status" className="band status" aria-labelledby="status-title">
+          <div className="band-inner">
+            <h2 id="status-title">What works today, and what is still being built</h2>
+            <p className="band-lede">GANGU is honest about its limits, so you always know what will happen.</p>
+            <ul className="status-ledger">
+              {STATUS.map((row) => (
+                <li key={row.title}>
+                  <row.icon aria-hidden />
+                  <div><h3>{row.title}</h3><p>{row.copy}</p></div>
+                  <span className={`status-tag is-${row.tone}`}>{row.state}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <p className="access-caption">These preferences are saved in this browser.</p>
-        </div>
-        <div className="access-copy">
-          <p className="eyebrow">Comfort is a product feature</p><h2>Designed for older adults—and everyone helping at home.</h2><p>Large touch targets, visible focus, readable text, and adjustable contrast reduce effort without making the product feel clinical.</p>
-          <ul>
-            <li><Smartphone aria-hidden /><span><strong>Works across screen sizes</strong>Clear navigation from a small phone to a desktop.</span></li>
-            <li><Eye aria-hidden /><span><strong>Preferences that reduce strain</strong>Larger text and higher contrast can be saved in this browser.</span></li>
-            <li><Users aria-hidden /><span><strong>Household contacts, honestly described</strong>Contacts are browser-local today; no invitation or account permission is sent.</span></li>
-          </ul>
-        </div>
-      </section>
+        </section>
 
-      <section id="safety" className="home-section trust-section">
-        <div className="trust-heading"><p className="eyebrow">Safety without vague promises</p><h2>Know what works now—and what still needs access.</h2></div>
-        <div className="trust-ledger">
-          <article><LockKeyhole aria-hidden /><div><h3>Verified sign-in</h3><p>Google and phone OTP use Firebase. Protected API requests require a valid Firebase ID token.</p></div><span>Available now</span></article>
-          <article><BadgeCheck aria-hidden /><div><h3>Explicit final review</h3><p>The product, price, address, payment preference, and transaction mode are shown before confirmation.</p></div><span>Available now</span></article>
-          <article><ListChecks aria-hidden /><div><h3>Saved household data</h3><p>Lists, contacts, and comfort preferences on these screens are currently saved in this browser.</p></div><span className="local">On this device</span></article>
-          <article><ShoppingBasket aria-hidden /><div><h3>Swiggy provider connection</h3><p>Builders Club approval is received; Instamart MCP onboarding and credentials are in progress. Estimated data is labelled and cannot silently become a real order.</p></div><span className="pending">Onboarding</span></article>
-        </div>
-      </section>
+        <section id="questions" className="band faq" aria-labelledby="faq-title">
+          <div className="band-inner faq-grid">
+            <h2 id="faq-title">Questions people ask first</h2>
+            <div className="faq-list">
+              {FAQS.map(([q, a]) => (
+                <details key={q}>
+                  <summary><span>{q}</span><ChevronDown aria-hidden /></summary>
+                  <p>{a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
 
-      <section id="faq" className="home-section faq-section">
-        <div className="faq-heading"><p className="eyebrow">Straight answers</p><h2>Before you begin</h2><p>What the current version can—and cannot—do.</p></div>
-        <div className="faq-list">{FAQS.map(([question, answer]) => <details key={question}><summary><span>{question}</span><ChevronDown aria-hidden /></summary><p>{answer}</p></details>)}</div>
-      </section>
+        <section className="closing" aria-labelledby="closing-title">
+          <div className="band-inner closing-inner">
+            <h2 id="closing-title">Start with one sentence.</h2>
+            <p>Sign in with Google or your mobile number, then say what you need.</p>
+            <Link href={destination} className="btn-speak"><Mic aria-hidden /> {actionLabel}</Link>
+          </div>
+        </section>
+      </main>
 
-      <section className="home-final-cta">
-        <div><p className="eyebrow">Start with one sentence</p><h2>Grocery help should feel this simple.</h2><p>Sign in securely, speak or type your list, and review every important detail before confirming.</p></div>
-        <Link href={destination} className="primary-action">{actionLabel}<ArrowRight aria-hidden /></Link>
-      </section>
-
-      <footer className="home-footer">
-        <div><div className="brand-lockup"><Logo size={34} /><span><strong>GANGU</strong><small>grocery help · by voice</small></span></div><p>Built in India for calmer, clearer grocery decisions.</p></div>
-        <nav aria-label="Footer navigation"><a href="#sample">Try a sample</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#safety">Safety</a><a href="#faq">FAQ</a></nav>
-        <p className="product-status">Current status: live provider purchasing remains disabled until verified access and safeguards are complete.</p>
+      <footer className="site-footer">
+        <div className="site-brand"><Logo size={32} /><span><strong>GANGU</strong><small>Built in India for calmer grocery shopping</small></span></div>
+        <nav aria-label="Footer">
+          <a href="#how">How it works</a><a href="#comfort">Comfort</a><a href="#status">What works today</a><a href="#questions">Questions</a>
+        </nav>
+        <p>Real purchasing stays off until live store access and safety checks are complete.</p>
       </footer>
-    </main>
+    </div>
   )
 }

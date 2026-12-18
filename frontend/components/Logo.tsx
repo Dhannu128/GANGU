@@ -1,25 +1,27 @@
-'use client'
-
 interface LogoProps {
   size?: number
 }
 
+// The mark is a folded parchi in neel ink carrying the Devanagari "ग" (ga),
+// with a turmeric dot for the voice that starts every request.
 export default function Logo({ size = 36 }: LogoProps) {
   return (
-    <div
-      className="relative flex items-center justify-center rounded-xl bg-emerald-800 border border-emerald-950/10 shadow-sm"
-      style={{ width: size, height: size }}
-    >
-      <span
-        className="font-display font-extrabold text-white leading-none"
-        style={{ fontSize: Math.round(size * 0.55) }}
+    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="gangu-logo">
+      <path d="M6 4h22l6 6v26H6z" fill="#1E2A66" />
+      <path d="M28 4v6h6z" fill="#3B4994" />
+      <line x1="11" y1="4" x2="11" y2="36" stroke="#C0392B" strokeWidth="1.5" />
+      <text
+        x="21.5"
+        y="29"
+        textAnchor="middle"
+        fontFamily="var(--font-mukta), Mukta, sans-serif"
+        fontWeight="800"
+        fontSize="25"
+        fill="#FFFFFF"
       >
-        G
-      </span>
-      <span
-        className="absolute -top-1 -right-1 rounded-full bg-amber-400 ring-2 ring-white"
-        style={{ width: Math.max(8, Math.round(size * 0.16)), height: Math.max(8, Math.round(size * 0.16)) }}
-      />
-    </div>
+        ग
+      </text>
+      <circle cx="31.5" cy="31.5" r="4.5" fill="#F2B200" stroke="#F5F7FB" strokeWidth="2" />
+    </svg>
   )
 }

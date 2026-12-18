@@ -1,18 +1,22 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Plus_Jakarta_Sans } from 'next/font/google'
+import { Kalam, Mukta } from 'next/font/google'
 import '@/styles/globals.css'
 import ToastViewport from '@/components/Toast'
 import AuthSessionProvider from '@/components/auth/AuthSessionProvider'
 
-const inter = Inter({
-  subsets: ['latin'],
-  variable: '--font-inter',
+// Mukta (Ek Type) sets Latin and Devanagari in one family, so Hindi and
+// English share a baseline. Kalam is reserved for the person's own words.
+const mukta = Mukta({
+  subsets: ['latin', 'devanagari'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-mukta',
   display: 'swap',
 })
 
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ['latin'],
-  variable: '--font-jakarta',
+const kalam = Kalam({
+  subsets: ['latin', 'devanagari'],
+  weight: ['400', '700'],
+  variable: '--font-kalam',
   display: 'swap',
 })
 
@@ -36,15 +40,15 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f3f7fb',
+  themeColor: '#f5f7fb',
   width: 'device-width',
   initialScale: 1,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable}`}>
-      <body className={inter.className}>
+    <html lang="en" className={`${mukta.variable} ${kalam.variable}`}>
+      <body>
         <AuthSessionProvider>
           <div className="relative z-10">{children}</div>
           <ToastViewport />
