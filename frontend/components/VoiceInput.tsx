@@ -148,7 +148,7 @@ export default function VoiceInput({ onTranscription }: VoiceInputProps) {
         ) : isProcessing ? (
           <>
             <p className="voice-status-title">Working on your list</p>
-            <p className="voice-status-hint">Follow each check on your parchi.</p>
+            <p className="voice-status-hint">You can follow each agent in the pipeline.</p>
           </>
         ) : isSupported ? (
           <>

@@ -1,30 +1,46 @@
 'use client'
 
-import { useState } from 'react'
-import { Check, Loader, X, AlertTriangle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import {
+  Check, Loader, X, AlertTriangle, Brain, ListChecks, Search, Scale, BadgeCheck, ShoppingBag, Bell,
+} from 'lucide-react'
 import { useGANGUStore } from '@/lib/store'
 import { cancelProcessing } from '@/lib/api'
 
-// Plain-language names for each backend agent. The parchi lists them as
-// lines GANGU ticks off, the way a shopkeeper ticks a handwritten slip.
-const STEP_LABELS: Record<string, string> = {
-  intent_extraction: 'Reading your list',
-  task_planning: 'Planning what to look for',
-  search: 'Checking stores',
-  comparison: 'Comparing prices and delivery',
-  decision: 'Choosing a suggestion',
-  purchase: 'Placing the order',
-  notification: 'Sending confirmation',
-}
+// One entry per backend agent, in pipeline order. `name` is the agent,
+// `job` says in plain words what it does for the person.
+const AGENTS = [
+  { key: 'intent_extraction', name: 'Intent agent', job: 'Understands what you asked for', icon: Brain },
+  { key: 'task_planning', name: 'Planner agent', job: 'Breaks the request into items to find', icon: ListChecks },
+  { key: 'search', name: 'Search agent', job: 'Looks for each item in connected stores', icon: Search },
+  { key: 'comparison', name: 'Comparison agent', job: 'Compares price, delivery and stock', icon: Scale },
+  { key: 'decision', name: 'Decision agent', job: 'Picks a suggestion and explains why', icon: BadgeCheck },
+  { key: 'purchase', name: 'Purchase agent', job: 'Places the order after you confirm', icon: ShoppingBag },
+  { key: 'notification', name: 'Notification agent', job: 'Sends you the confirmation', icon: Bell },
+] as const
 
-const STEP_ORDER = Object.keys(STEP_LABELS)
+type AgentState = 'pending' | 'processing' | 'complete' | 'error'
 
-interface ParchiProps {
+interface AgentPipelineProps {
   request?: string
   children?: React.ReactNode
 }
 
-export default function AgentTimeline({ request, children }: ParchiProps) {
+function useElapsed(running: boolean) {
+  const [seconds, setSeconds] = useState(0)
+  useEffect(() => {
+    if (!running) return
+    const started = Date.now()
+    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
+    return () => {
+      window.clearInterval(timer)
+      setSeconds(0)
+    }
+  }, [running])
+  return seconds
+}
+
+export default function AgentTimeline({ request, children }: AgentPipelineProps) {
   const {
     agentSteps,
     sessionId,
@@ -55,76 +71,87 @@ export default function AgentTimeline({ request, children }: ParchiProps) {
     }
   }
 
-  const statusOf = (key: string) => agentSteps.find((s) => s.step === key)
-  const completed = agentSteps.filter((s) => s.status === 'complete' && STEP_ORDER.includes(s.step)).length
+  const stateOf = (key: string): AgentState =>
+    (agentSteps.find((s) => s.step === key)?.status as AgentState | undefined) ?? 'pending'
+  const completed = AGENTS.filter((a) => stateOf(a.key) === 'complete').length
   const hasError = agentSteps.some((s) => s.status === 'error')
   const started = agentSteps.length > 0 || isProcessing
-  const working = started && !hasError && !isCancelling && completed < STEP_ORDER.length && isProcessing
+  const working = isProcessing && !hasError && !isCancelling
+  const elapsed = useElapsed(working)
+  const progress = Math.round((completed / AGENTS.length) * 100)
 
   const status = isCancelling
     ? { text: 'Stopping', tone: 'stop' }
     : hasError
       ? { text: 'Needs attention', tone: 'stop' }
       : working
-        ? { text: `${completed} of ${STEP_ORDER.length} done`, tone: 'busy' }
+        ? { text: 'Working', tone: 'busy' }
         : started
           ? { text: 'Ready for review', tone: 'done' }
-          : { text: 'Waiting for your list', tone: 'idle' }
+          : { text: 'Idle', tone: 'idle' }
 
   return (
-    <section className="parchi" aria-labelledby="parchi-title">
-      <header className="parchi-head">
-        <h2 id="parchi-title">Today&apos;s parchi</h2>
-        <span className={`parchi-status is-${status.tone}`} role="status">{status.text}</span>
+    <section className="pipeline" aria-labelledby="pipeline-title">
+      <header className="pipeline-head">
+        <div>
+          <h2 id="pipeline-title">Agent pipeline</h2>
+          <p>{started ? `${completed} of ${AGENTS.length} agents done${working && elapsed > 0 ? `, ${elapsed}s` : ''}` : `${AGENTS.length} agents ready for your request`}</p>
+        </div>
+        <span className={`pipeline-status is-${status.tone}`} role="status">
+          {status.tone === 'busy' && <span className="pipeline-pulse" aria-hidden />}
+          {status.text}
+        </span>
       </header>
 
-      <div className="parchi-sheet is-list">
-        {request ? (
-          <p className="parchi-request"><span className="sr-only">Your request: </span>{request}</p>
-        ) : (
-          <p className="parchi-request is-placeholder">Jo bolenge, yahan likha jayega</p>
-        )}
-
-        <ol className="parchi-checks" aria-label="What GANGU checks">
-          {STEP_ORDER.map((key) => {
-            const step = statusOf(key)
-            const state = step?.status ?? 'pending'
-            return (
-              <li key={key} className={`is-${state}`}>
-                <span className="parchi-mark" aria-hidden>
-                  {state === 'complete' && <Check strokeWidth={3} />}
-                  {state === 'processing' && <Loader className="animate-spin" />}
-                  {state === 'error' && <AlertTriangle />}
-                </span>
-                <span className="parchi-line">
-                  <span className="parchi-label">
-                    {STEP_LABELS[key]}
-                    <span className="sr-only">
-                      {state === 'complete' ? ', done' : state === 'processing' ? ', in progress' : state === 'error' ? ', failed' : ''}
-                    </span>
-                  </span>
-                  {step?.message && state !== 'pending' && <span className="parchi-note">{step.message}</span>}
-                  {key === 'search' && state === 'complete' && step?.data?.platforms && (
-                    <span className="parchi-stores">
-                      {step.data.platforms.map((platform: string) => <span key={platform}>{platform}</span>)}
-                    </span>
-                  )}
-                </span>
-              </li>
-            )
-          })}
-        </ol>
+      <div className="pipeline-progress" role="progressbar" aria-label="Pipeline progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+        <span style={{ width: `${progress}%` }} />
       </div>
 
+      {request && (
+        <div className="pipeline-request">
+          <span>Your request</span>
+          <p>&ldquo;{request}&rdquo;</p>
+        </div>
+      )}
+
+      <ol className="pipeline-steps">
+        {AGENTS.map((agent) => {
+          const step = agentSteps.find((s) => s.step === agent.key)
+          const state = stateOf(agent.key)
+          const Icon = agent.icon
+          return (
+            <li key={agent.key} className={`is-${state}`}>
+              <span className="pipeline-node" aria-hidden>
+                {state === 'complete' ? <Check strokeWidth={3} /> : state === 'processing' ? <Loader className="animate-spin" /> : state === 'error' ? <AlertTriangle /> : <Icon />}
+              </span>
+              <div className="pipeline-body">
+                <p className="pipeline-name">
+                  {agent.name}
+                  <span className="pipeline-state">
+                    {state === 'complete' ? 'Done' : state === 'processing' ? 'Working' : state === 'error' ? 'Failed' : 'Waiting'}
+                  </span>
+                </p>
+                <p className="pipeline-job">{state !== 'pending' && step?.message ? step.message : agent.job}</p>
+                {agent.key === 'search' && state === 'complete' && step?.data?.platforms && (
+                  <p className="pipeline-stores">
+                    {step.data.platforms.map((platform: string) => <span key={platform}>{platform}</span>)}
+                  </p>
+                )}
+              </div>
+            </li>
+          )
+        })}
+      </ol>
+
       {working && (
-        <button type="button" onClick={handleCancel} className="btn-secondary parchi-stop">
+        <button type="button" onClick={handleCancel} className="btn-secondary pipeline-stop">
           <X aria-hidden /> Stop this request
         </button>
       )}
       {isCancelling && (
-        <p className="parchi-stopping" role="status"><Loader className="animate-spin" aria-hidden /> Stopping the request…</p>
+        <p className="pipeline-note is-stop" role="status"><Loader className="animate-spin" aria-hidden /> Stopping the request…</p>
       )}
-      {cancelError && <p className="parchi-error">{cancelError}</p>}
+      {cancelError && <p className="pipeline-note">{cancelError}</p>}
 
       {children}
     </section>

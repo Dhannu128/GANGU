@@ -9,7 +9,7 @@ export default function TodayPanel() {
   const total = todayOrders.reduce((sum, o) => sum + o.total, 0)
 
   return (
-    <p className="parchi-today">
+    <p className="pipeline-today">
       <span>Today</span>
       <strong>
         {todayOrders.length === 0

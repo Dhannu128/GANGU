@@ -1,7 +1,6 @@
 /** @type {import('tailwindcss').Config} */
-// GANGU "parchi" tokens. Colour names come from the kirana slip:
-// kaagaz (paper), neel (ink), haldi (turmeric), sindoor (margin red),
-// patta (leaf green) and ruling (notebook lines).
+// GANGU tokens: kaagaz (paper), neel (ink blue), haldi (turmeric, for
+// speaking only), sindoor (errors), patta (done and live) and ruling (lines).
 module.exports = {
   content: [
     './pages/**/*.{js,ts,jsx,tsx,mdx}',
@@ -25,7 +24,6 @@ module.exports = {
       fontFamily: {
         sans: ['var(--font-mukta)', 'Mukta', 'system-ui', 'sans-serif'],
         display: ['var(--font-mukta)', 'Mukta', 'system-ui', 'sans-serif'],
-        hand: ['var(--font-kalam)', 'Kalam', 'cursive'],
       },
       animation: {
         'fade-in': 'fade-in .25s ease-out both',

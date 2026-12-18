@@ -28,10 +28,10 @@ const SAMPLES = [
 ] as const
 
 const STEPS = [
-  { title: 'Say or type your list', copy: 'Use everyday words in Hindi, English or Hinglish. No commands to learn.', example: 'aadha kilo dal aur chai patti', hand: true },
-  { title: 'GANGU writes it down', copy: 'Your words become a clear list with quantities, so you can spot a mistake early.', example: 'Toor dal 500 g, tea 250 g', hand: false },
-  { title: 'Stores are compared', copy: 'Price, delivery time and whether the data is live or estimated, side by side.', example: 'Zepto ₹119 live, 12 min', hand: false },
-  { title: 'You say yes, or not', copy: 'Item, address, payment and total on one screen. Nothing is bought before you confirm.', example: 'Confirm order, ₹119', hand: false },
+  { title: 'Say or type your list', copy: 'Use everyday words in Hindi, English or Hinglish. No commands to learn.', example: 'aadha kilo dal aur chai patti' },
+  { title: 'GANGU writes it down', copy: 'Your words become a clear list with quantities, so you can spot a mistake early.', example: 'Toor dal 500 g, tea 250 g' },
+  { title: 'Stores are compared', copy: 'Price, delivery time and whether the data is live or estimated, side by side.', example: 'Zepto ₹119 live, 12 min' },
+  { title: 'You say yes, or not', copy: 'Item, address, payment and total on one screen. Nothing is bought before you confirm.', example: 'Confirm order, ₹119' },
 ] as const
 
 const STATUS = [
@@ -115,7 +115,7 @@ export default function Home() {
             <p className="hero-promise"><ShieldCheck aria-hidden /> Nothing is bought without your confirmation.</p>
           </div>
 
-          <figure className="hero-parchi" aria-labelledby="sample-caption">
+          <figure className="hero-preview" aria-labelledby="sample-caption">
             <div className="sample-tabs" role="tablist" aria-label="Sample requests">
               {SAMPLES.map((s, index) => (
                 <button
@@ -138,20 +138,26 @@ export default function Home() {
                 </button>
               ))}
             </div>
-            <div id="sample-panel" role="tabpanel" aria-labelledby={`sample-tab-${active}`} className="parchi-sheet hero-sheet" key={active}>
-              <p className="sheet-label">You say</p>
-              <p className="sheet-hand">{sample.request}</p>
-              <p className="sheet-label">GANGU writes</p>
-              <ul className="sheet-items">
+            <div id="sample-panel" role="tabpanel" aria-labelledby={`sample-tab-${active}`} className="preview-card" key={active}>
+              <div className="preview-said">
+                <span className="preview-mic" aria-hidden><Mic /></span>
+                <div><p className="preview-label">You say</p><p className="preview-request">&ldquo;{sample.request}&rdquo;</p></div>
+              </div>
+              <ol className="preview-agents" aria-label="Agents">
+                {['Intent agent', 'Search agent', 'Comparison agent'].map((name, i) => (
+                  <li key={name} style={{ animationDelay: `${0.3 + i * 0.3}s` }}><Check aria-hidden strokeWidth={3} />{name}</li>
+                ))}
+              </ol>
+              <p className="preview-label">GANGU understood</p>
+              <ul className="preview-items">
                 {sample.items.map((item, i) => (
-                  <li key={item.name} style={{ animationDelay: `${0.9 + i * 0.25}s` }}>
-                    <Check aria-hidden strokeWidth={3} />
+                  <li key={item.name} style={{ animationDelay: `${1.2 + i * 0.2}s` }}>
                     <span>{item.name}</span>
                     <strong>{item.qty}</strong>
                   </li>
                 ))}
               </ul>
-              <p className="sheet-note" style={{ animationDelay: '1.5s' }}>{sample.note}</p>
+              <p className="preview-note" style={{ animationDelay: '1.7s' }}><ShieldCheck aria-hidden /> {sample.note}</p>
             </div>
             <figcaption id="sample-caption">A sample of how GANGU reads a request. It uses no live store data.</figcaption>
           </figure>
@@ -166,7 +172,7 @@ export default function Home() {
                   <span className="how-number" aria-hidden>{index + 1}</span>
                   <h3>{step.title}</h3>
                   <p>{step.copy}</p>
-                  <p className={step.hand ? 'how-example is-hand' : 'how-example'}>{step.example}</p>
+                  <p className="how-example">{step.example}</p>
                 </li>
               ))}
             </ol>
@@ -197,7 +203,7 @@ export default function Home() {
               <div className="comfort-preview" aria-hidden>
                 <span className="comfort-mic"><Mic /></span>
                 <p>Tap and speak your list</p>
-                <p className="comfort-preview-hand">ek packet namak</p>
+                <p className="comfort-preview-input">ek packet namak</p>
               </div>
             </div>
           </div>

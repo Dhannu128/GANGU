@@ -1,22 +1,15 @@
 import type { Metadata, Viewport } from 'next'
-import { Kalam, Mukta } from 'next/font/google'
+import { Mukta } from 'next/font/google'
 import '@/styles/globals.css'
 import ToastViewport from '@/components/Toast'
 import AuthSessionProvider from '@/components/auth/AuthSessionProvider'
 
 // Mukta (Ek Type) sets Latin and Devanagari in one family, so Hindi and
-// English share a baseline. Kalam is reserved for the person's own words.
+// English share a baseline.
 const mukta = Mukta({
   subsets: ['latin', 'devanagari'],
   weight: ['400', '500', '600', '700', '800'],
   variable: '--font-mukta',
-  display: 'swap',
-})
-
-const kalam = Kalam({
-  subsets: ['latin', 'devanagari'],
-  weight: ['400', '700'],
-  variable: '--font-kalam',
   display: 'swap',
 })
 
@@ -47,7 +40,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${mukta.variable} ${kalam.variable}`}>
+    <html lang="en" className={mukta.variable}>
       <body>
         <AuthSessionProvider>
           <div className="relative z-10">{children}</div>
