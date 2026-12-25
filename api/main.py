@@ -396,13 +396,13 @@ async def process_chat(
                 
                 if "intent_extraction" in event:
                     node_state = event["intent_extraction"]
-                    item = node_state.get("item_name", "processing...")
+                    item = node_state.get("item_name")
                     await broadcast_agent_status(
                         session_id,
                         AgentStatusUpdate(
                             step="intent_extraction",
                             status="complete",
-                            message=f"Understood: {item}",
+                            message=f"Understood: {item}" if item else "No grocery item heard",
                             data={"item": item, "intent": node_state.get("detected_intent")}
                         )
                     )
@@ -425,7 +425,7 @@ async def process_chat(
                         AgentStatusUpdate(
                             step="task_planning",
                             status="complete",
-                            message=f"Plan created with {len(steps)} steps",
+                            message=f"Plan ready, {len(steps)} step{'' if len(steps) == 1 else 's'}",
                             data={"steps": len(steps)}
                         )
                     )
@@ -448,7 +448,7 @@ async def process_chat(
                         AgentStatusUpdate(
                             step="search",
                             status="complete",
-                            message=f"Found products from {len(platforms)} platforms",
+                            message=f"Checked {len(platforms)} store{'' if len(platforms) == 1 else 's'}",
                             data={"platforms": platforms}
                         )
                     )
@@ -471,7 +471,7 @@ async def process_chat(
                         AgentStatusUpdate(
                             step="comparison",
                             status="complete",
-                            message=f"Compared {len(ranked)} products successfully",
+                            message=f"Compared {len(ranked)} option{'' if len(ranked) == 1 else 's'}",
                             data={"count": len(ranked)}
                         )
                     )

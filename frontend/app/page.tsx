@@ -27,9 +27,9 @@ const STAGES: { title: string; copy: string; agents: AgentId[] }[] = [
 const YOU_CHECK = ['The item', 'The total price', 'Your address', 'How you pay']
 
 const EXAMPLE_OPTIONS = [
-  { name: 'Kabuli chana, 1 kg', store: 'Zepto', eta: '12 min', price: 139, live: true },
-  { name: 'Kabuli chana, 500 g, two packs', store: 'Zepto', eta: '12 min', price: 146, live: true },
-  { name: 'Kabuli chana premium, 1 kg', store: 'Swiggy Instamart', eta: '18 min', price: 152, live: false },
+  { name: 'White chickpeas, 1 kg', store: 'Zepto', eta: '12 min', price: 139, live: true },
+  { name: 'White chickpeas, 500 g, two packs', store: 'Zepto', eta: '12 min', price: 146, live: true },
+  { name: 'Premium white chickpeas, 1 kg', store: 'Swiggy Instamart', eta: '18 min', price: 152, live: false },
 ]
 
 const agentById = (id: AgentId) => AGENTS.find((a) => a.id === id)!
@@ -102,9 +102,9 @@ export default function Home() {
       <main id="main">
         <section className="hero" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <h1 id="hero-title">Bolo, kya chahiye?</h1>
+            <h1 id="hero-title">Just say what your kitchen needs</h1>
             <p className="hero-lede">
-              Say your grocery list in Hindi or English. Seven agents find it, compare the prices, and wait for your yes.
+              Speak in Hindi, English or both. GANGU finds each item, compares the prices and suggests the best one. You only have to say yes.
             </p>
             <div className="hero-actions">
               <Link href={destination} className="btn-speak"><Mic aria-hidden /> {actionLabel}</Link>
@@ -166,7 +166,7 @@ export default function Home() {
               <p className="band-lede">GANGU suggests one option and says why. You can pick another. A price is called live only when the store sent it just now.</p>
             </div>
             <div>
-              <ol className="options-list" aria-label="Example options for safed chane">
+              <ol className="options-list" aria-label="Example options for white chickpeas">
                 {EXAMPLE_OPTIONS.map((option, i) => (
                   <li key={option.name} className={i === 0 ? 'is-suggested' : ''}>
                     {i === 0 && <p className="options-stamp"><AgentFace agent="decide" /> GANGU suggests this one</p>}
@@ -214,7 +214,7 @@ export default function Home() {
               <div className="comfort-preview" aria-hidden>
                 <span className="comfort-mic"><Mic /></span>
                 <p>Tap and speak</p>
-                <p className="comfort-preview-input">ek packet namak</p>
+                <p className="comfort-preview-input">1 packet of salt</p>
               </div>
             </div>
           </div>
@@ -252,7 +252,7 @@ export default function Home() {
 
         <section className="closing" aria-labelledby="closing-title">
           <div className="band-inner closing-inner">
-            <h2 id="closing-title">Kitchen mein kya khatam hua?</h2>
+            <h2 id="closing-title">What has run out in your kitchen?</h2>
             <p>Sign in, tap the mic and tell us.</p>
             <Link href={destination} className="btn-speak"><Mic aria-hidden /> {actionLabel}</Link>
           </div>

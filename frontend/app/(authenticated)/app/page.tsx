@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useGANGUStore } from '@/lib/store'
 import { processUserInput, confirmOrder, submitZeptoOrderOtp, cancelProcessing, requestErrorMessage } from '@/lib/api'
+import { localDate } from '@/lib/dates'
 import VoiceInput from '@/components/VoiceInput'
 import TextInput from '@/components/TextInput'
 import AgentTimeline from '@/components/AgentTimeline'
@@ -18,6 +19,7 @@ import { AlertCircle, WifiOff } from 'lucide-react'
 
 interface RawProduct {
   name?: string
+  item_name?: string
   brand?: string
   platform: string
   price?: number
@@ -43,6 +45,8 @@ export default function AppHome() {
     setComparison,
     setRecommendation,
     setOrderPlaced,
+    clearRequest,
+    addPastOrder,
     resetSession,
     orderPlaced,
     pastOrders,
@@ -89,6 +93,11 @@ export default function AppHome() {
     abortRef.current = controller
     setAbortController(controller)
 
+    // Clear the previous request so its options cannot be mistaken for this one.
+    clearRequest()
+    setQuoteId(null)
+    setShowConfirmation(false)
+
     try {
       setProcessing(true)
       const result = await processUserInput(message, sessionId || undefined, controller.signal)
@@ -106,6 +115,7 @@ export default function AppHome() {
           ...p,
           name:
             p.name ||
+            p.item_name ||
             p.product_identity?.canonical_name ||
             p.product_identity?.original_name ||
             'Unknown product',
@@ -138,6 +148,9 @@ export default function AppHome() {
         setRecommendation(normalizedRecommendation)
         setQuoteId(result.quote_id || null)
 
+        if (products.length === 0) {
+          setRequestError('We could not find an item for that. Say the item and how much, like 2 kg atta.')
+        }
         if (result.requires_confirmation && products.length > 0) {
           setSelectedProductIndex(recommendedIndex)
           setShowConfirmation(true)
@@ -160,6 +173,25 @@ export default function AppHome() {
     }
   }
 
+  // Keeps a finished order in Past orders and Today. A safe test buys nothing,
+  // so it is not recorded.
+  const finishOrder = (orderId: string, simulated: boolean) => {
+    const { comparison, agentSteps: steps } = useGANGUStore.getState()
+    const product = comparison?.products[selectedProductIndex]
+    if (!simulated && product) {
+      addPastOrder({
+        id: orderId,
+        date: localDate(),
+        itemSummary: product.name,
+        platform: product.platform,
+        total: product.price,
+        status: 'in_transit',
+        steps,
+      })
+    }
+    setOrderPlaced(true, orderId, simulated)
+  }
+
   const handleConfirmOrder = async () => {
     try {
       if (!sessionId || !quoteId) return
@@ -176,7 +208,7 @@ export default function AppHome() {
         settings.paymentMethod,
       )
       if (result.success) {
-        setOrderPlaced(true, result.order_id, result.simulated === true)
+        finishOrder(result.order_id, result.simulated === true)
         setShowConfirmation(false)
       } else if (result.requires_otp) {
         setZeptoOtpType(result.otp_type === 'payment' ? 'payment' : 'login')
@@ -195,7 +227,7 @@ export default function AppHome() {
       const result = await submitZeptoOrderOtp(sessionId, otp, zeptoOtpType)
       if (result.success) {
         setZeptoOtpType(null)
-        setOrderPlaced(true, result.order_id, false)
+        finishOrder(result.order_id, false)
       } else if (result.requires_otp) {
         setZeptoOtpType(result.otp_type === 'payment' ? 'payment' : 'login')
       }

@@ -9,11 +9,11 @@ interface TextInputProps {
 }
 
 const SUGGESTIONS = [
-  '2 kg atta order karo',
-  'Doodh khatam ho gaya',
-  'Ek litre sarson ka tel',
-  'Chai patti chahiye',
+  'Order 2 kg atta',
   'Order milk and bread',
+  'I need 1 litre mustard oil',
+  'Doodh khatam ho gaya',
+  'Chai patti chahiye',
 ]
 
 const PREFILL_KEY = 'gangu-prefill'

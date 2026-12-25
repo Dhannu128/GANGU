@@ -73,7 +73,7 @@ export default function ListsPage() {
                 value={draftItem}
                 onChange={(e) => setDraftItem(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter') addItem() }}
-                placeholder="Atta 5 kg"
+                placeholder="Milk 2 litres"
                 className="input-base"
               />
               <button type="button" onClick={addItem} className="btn-secondary"><Plus aria-hidden /> Add</button>
@@ -101,7 +101,7 @@ export default function ListsPage() {
         <section className="surface-card empty">
           <AgentFace agent="plan" />
           <h2>No lists yet</h2>
-          <p>Make one for the weekly basics, like atta, doodh and chai patti. It is saved on this device.</p>
+          <p>Make one for the weekly basics, like flour, milk and tea. It is saved on this device.</p>
           <button type="button" onClick={() => setCreating(true)} className="btn-primary"><Plus aria-hidden /> Make a list</button>
         </section>
       )}

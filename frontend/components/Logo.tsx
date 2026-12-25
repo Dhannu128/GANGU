@@ -2,16 +2,16 @@ interface LogoProps {
   size?: number
 }
 
-// Teal tile with the Devanagari "ग" (ga) and an amber dot for the voice that
-// starts every request.
+// The talking bag: a shopping bag, a speech bubble and a smile in one shape.
+// The same drawing is in app/icon.svg and app/apple-icon.png.
 export default function Logo({ size = 36 }: LogoProps) {
   return (
-    <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" className="gangu-logo">
-      <rect x="1" y="3" width="36" height="36" rx="11" fill="#0F766E" />
-      <text x="18.5" y="29.5" textAnchor="middle" fontFamily="var(--font-hindi), sans-serif" fontWeight="700" fontSize="22" fill="#FFFFFF">
-        ग
-      </text>
-      <circle cx="34" cy="6" r="5" fill="#F2A81D" stroke="#FFFFFF" strokeWidth="2" />
+    <svg width={size} height={size} viewBox="6 10 108 108" aria-hidden="true" className="gangu-logo">
+      <path d="M41 50V34a19 19 0 0 1 38 0V50" fill="none" stroke="#F2A81D" strokeWidth="9.5" />
+      <path d="M34 36H86Q98 36 99.7 47.5L105 82Q108 102 89 102H57L37 115Q29 120 29 110.5V101.7Q12 100 15 82L20.3 47.5Q22 36 34 36Z" fill="#0F766E" />
+      <ellipse cx="45" cy="60" rx="5.6" ry="7" fill="#FFFFFF" />
+      <ellipse cx="75" cy="60" rx="5.6" ry="7" fill="#FFFFFF" />
+      <path d="M42 77Q60 93 78 77" fill="none" stroke="#FFFFFF" strokeWidth="8" strokeLinecap="round" />
     </svg>
   )
 }

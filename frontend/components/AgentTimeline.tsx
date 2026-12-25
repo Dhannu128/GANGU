@@ -83,6 +83,9 @@ export default function AgentTimeline({ request }: AgentPipelineProps) {
     const reported = agentSteps.find((s) => s.step === step)?.status
     if (step === 'purchase' && orderPlaced) return 'complete'
     if (step === 'purchase' && awaitingYes && reported !== 'error') return 'turn'
+    // The request ended while this agent was still working, so it stopped here.
+    // Purchase is different: it also works after the request, once you say yes.
+    if (reported === 'processing' && !isProcessing && step !== 'purchase') return 'error'
     return reported ?? 'pending'
   }
   const jobOf = (step: string, state: AgentState, job: string) => {
@@ -92,7 +95,7 @@ export default function AgentTimeline({ request }: AgentPipelineProps) {
   }
 
   const completed = AGENTS.filter((a) => stateOf(a.step) === 'complete').length
-  const hasError = agentSteps.some((s) => s.status === 'error')
+  const hasError = agentSteps.some((s) => s.status === 'error') || AGENTS.some((a) => stateOf(a.step) === 'error')
   const started = agentSteps.length > 0 || isProcessing
   const working = isProcessing && !hasError && !isCancelling
   const elapsed = useElapsed(working)

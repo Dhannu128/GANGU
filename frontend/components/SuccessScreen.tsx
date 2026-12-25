@@ -18,7 +18,7 @@ export default function SuccessScreen({ onNewOrder }: { onNewOrder: () => void }
           <AgentFace agent={orderSimulated ? 'decide' : 'notify'} />
           {!orderSimulated && <span className="agent-tick" aria-hidden><Check strokeWidth={4} /></span>}
         </div>
-        <h2 id="result-heading">{orderSimulated ? 'Safe test finished' : 'Ho gaya! Order placed'}</h2>
+        <h2 id="result-heading">{orderSimulated ? 'Safe test finished' : 'Done! Your order is placed'}</h2>
         <p className="dialog-lede">
           {orderSimulated
             ? 'GANGU ran the confirmation with estimated data. No real order was placed and you were not charged.'

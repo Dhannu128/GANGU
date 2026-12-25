@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useGANGUStore } from '@/lib/store'
 import Logo from '@/components/Logo'
+import { FULL_NAME } from '@/lib/agents'
 import { signOut as firebaseSignOut } from 'firebase/auth'
 import { auth as firebaseAuth } from '@/lib/firebase'
 import { Mic, Package, ListOrdered, Users, Settings, MapPin, ChevronUp, LogOut } from 'lucide-react'
@@ -48,10 +49,8 @@ export default function LeftRail() {
     <aside className="app-rail" aria-label="GANGU">
       <Link href="/" className="rail-brand">
         <Logo size={42} />
-        <span>
-          <strong>GANGU</strong>
-          <small>grocery help by voice</small>
-        </span>
+        <strong>GANGU</strong>
+        <small>{FULL_NAME}</small>
       </Link>
 
       <nav className="rail-nav" aria-label="Main">

@@ -51,15 +51,26 @@ Cards 20px (`--radius-card`), buttons and fields 13px (`--radius-control`), smal
 | Request progress | `AgentTimeline.tsx` | All seven agents, always on the right on desktop. States: Waiting, Working, Done, Your turn, Stopped. Each has a word, a colour and a face |
 | Live demo | `landing/PipelineDemo.tsx` | Agents stand around one spoken request. Stops at Purchase until the visitor says yes. Has a pause button |
 | Buttons | `.btn-primary`, `.btn-secondary`, `.btn-speak`, `.btn-example` | 48px minimum, 56 to 60px for the main action |
-| Mic | `.mic-button` | 116px, teal; red while listening. Always labelled "Tap and speak" |
+| Mic | `.mic-button`, `VoiceInput.tsx` | 116px, teal; red while listening. States: Tap and speak, Opening the microphone, Listening. A 2.5 second pause ends the request |
 | Cards | `.surface-card` with `.panel` | |
 | Options | `.options-list` | The suggestion has a teal edge and a reason |
 | Pills | `.pill`, `.data-source` | Status is a word and a colour, never colour alone |
 | Empty state | `.empty` | A face, one line on what goes here, one button |
 
+## Logo
+
+The talking bag: a shopping bag, a speech bubble and a smile in one shape. `components/Logo.tsx` draws it. `app/icon.svg` and `app/apple-icon.png` are the browser and phone icons.
+
+- Write "GANGU" beside it, with the full form in small text where there is room.
+- On teal or dark backgrounds, use the white bag with teal eyes and smile.
+- Keep it at least 16px tall. Do not recolour, tilt or outline it.
+
 ## Words
 
-Short and spoken. "Tap and speak", "Is this right?", "Ho gaya! Order placed". Put the amount on the button that spends money. Say "your yes", not "authorisation". Never call a price live unless its source is `live_zepto_mcp`.
+Product names, headings, buttons and results are in English: "White chickpeas", not "Kabuli chana". Hindi and Hinglish appear only as examples of what a person might say.
+
+
+Short and spoken. "Tap and speak", "Is this right?", "Done! Your order is placed". Put the amount on the button that spends money. Say "your yes", not "authorisation". Never call a price live unless its source is `live_zepto_mcp`.
 
 ## Access
 

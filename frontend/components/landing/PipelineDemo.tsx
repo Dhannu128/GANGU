@@ -14,26 +14,26 @@ type Sample = { label: string; request: string; understood: string; options: Opt
 
 const SAMPLES: Sample[] = [
   {
-    label: 'Safed chane',
+    label: 'White chickpeas',
     request: 'Safed chane order kar do',
-    understood: 'White chickpeas (kabuli chana), 1 kg',
+    understood: 'White chickpeas, 1 kg',
     options: [
-      { name: 'Kabuli Chana, 1 kg', store: 'Zepto', price: 139, eta: '12 min', source: 'Live price' },
-      { name: 'Kabuli Chana Premium, 1 kg', store: 'Swiggy Instamart', price: 152, eta: '18 min', source: 'Estimated' },
-      { name: 'Kabuli Chana, 500 g x 2', store: 'Zepto', price: 146, eta: '12 min', source: 'Live price' },
+      { name: 'White chickpeas, 1 kg', store: 'Zepto', price: 139, eta: '12 min', source: 'Live price' },
+      { name: 'Premium white chickpeas, 1 kg', store: 'Swiggy Instamart', price: 152, eta: '18 min', source: 'Estimated' },
+      { name: 'White chickpeas, 500 g x 2', store: 'Zepto', price: 146, eta: '12 min', source: 'Live price' },
     ],
   },
   {
-    label: 'Atta and doodh',
+    label: 'Flour and milk',
     request: 'Do kilo atta aur ek litre doodh',
-    understood: 'Wheat atta 2 kg, toned milk 1 litre',
+    understood: 'Wheat flour 2 kg, toned milk 1 litre',
     options: [
-      { name: 'Atta 2 kg + Toned milk 1 L', store: 'Zepto', price: 168, eta: '10 min', source: 'Live price' },
-      { name: 'Atta 2 kg + Toned milk 1 L', store: 'Swiggy Instamart', price: 174, eta: '16 min', source: 'Estimated' },
+      { name: 'Wheat flour 2 kg + Toned milk 1 L', store: 'Zepto', price: 168, eta: '10 min', source: 'Live price' },
+      { name: 'Wheat flour 2 kg + Toned milk 1 L', store: 'Swiggy Instamart', price: 174, eta: '16 min', source: 'Estimated' },
     ],
   },
   {
-    label: 'Chai patti',
+    label: 'Tea leaves',
     request: 'Chai patti chahiye, 250 gram',
     understood: 'Tea leaves, 250 g',
     options: [
@@ -171,7 +171,7 @@ export default function PipelineDemo() {
       <div className={`surface-card demo-card${yourTurn ? ' is-turn' : ''}`} aria-live={yourTurn || finished ? 'polite' : 'off'}>
         <AgentFace agent={finished ? 'notify' : AGENTS[step].id} state={finished || yourTurn ? 'idle' : 'working'} />
         {finished ? (
-          <div><strong>Ho gaya! It arrives in {pick.eta}</strong><p>{pick.name}, ₹{pick.price}</p></div>
+          <div><strong>Done! It arrives in {pick.eta}</strong><p>{pick.name}, ₹{pick.price}</p></div>
         ) : yourTurn ? (
           <div><strong>{pick.name}</strong><p>{pick.store}, {pick.eta}, {pick.source.toLowerCase()}</p></div>
         ) : (

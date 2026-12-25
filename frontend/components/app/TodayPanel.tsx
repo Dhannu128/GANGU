@@ -1,11 +1,12 @@
 'use client'
 
 import { Calendar } from 'lucide-react'
+import { localDate } from '@/lib/dates'
 import { useGANGUStore } from '@/lib/store'
 
 export default function TodayPanel() {
   const { pastOrders } = useGANGUStore()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDate()
   const todayOrders = pastOrders.filter((o) => o.date === today)
   const total = todayOrders.reduce((sum, o) => sum + o.total, 0)
 

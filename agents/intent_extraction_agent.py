@@ -11,6 +11,7 @@ import json
 import os
 import time
 import re
+import unicodedata
 from pathlib import Path
 from dotenv import load_dotenv
 
@@ -215,34 +216,36 @@ def clean_json_response(response_text: str) -> str:
 
 def simple_fallback_parser(user_input: str) -> dict:
     """Simple rule-based parser for common grocery items"""
-    text_lower = user_input.lower()
+    # Speech recognition returns Hindi in Devanagari, sometimes with a nukta
+    # (ख़त्म, प्याज़), so drop the nukta before matching.
+    text_lower = unicodedata.normalize("NFD", user_input.lower()).replace("\u093c", "")
     
     # Common items (longest variants first so multi-word matches win)
     items = {
-        "rice": ["basmati rice", "rice", "chawal"],
-        "dal": ["toor dal", "moong dal", "masoor dal", "dal"],
-        "atta": ["atta", "wheat flour", "flour"],
-        "besan": ["besan", "gram flour"],
-        "chana": ["white chana", "kala chana", "chana", "chane", "chickpeas", "chickpea"],
-        "rajma": ["rajma", "kidney beans"],
-        "milk": ["milk", "doodh"],
-        "bread": ["bread"],
-        "oil": ["oil", "tel", "refined oil", "mustard oil", "sarson tel"],
-        "sugar": ["sugar", "chini"],
-        "salt": ["salt", "namak"],
-        "onion": ["onion", "pyaz", "pyaaz"],
-        "potato": ["potato", "aloo"],
-        "tomato": ["tomato", "tamatar"],
-        "eggs": ["eggs", "egg", "anda", "ande"],
-        "paneer": ["paneer"],
-        "curd": ["curd", "dahi"],
-        "ghee": ["ghee"],
-        "butter": ["butter", "makhan"],
-        "tea": ["tea", "chai", "chaay"],
-        "biscuit": ["biscuit", "biscuits"],
-        "maggi": ["maggi", "noodles"],
-        "soap": ["soap", "saabun"],
-        "shampoo": ["shampoo"],
+        "rice": ["basmati rice", "rice", "chawal", "चावल"],
+        "dal": ["toor dal", "moong dal", "masoor dal", "dal", "दाल"],
+        "atta": ["atta", "wheat flour", "flour", "आटा", "आटे"],
+        "besan": ["besan", "gram flour", "बेसन"],
+        "chana": ["white chana", "kala chana", "chana", "chane", "chickpeas", "chickpea", "चना", "चने", "छोले"],
+        "rajma": ["rajma", "kidney beans", "राजमा"],
+        "milk": ["milk", "doodh", "दूध"],
+        "bread": ["bread", "ब्रेड"],
+        "oil": ["oil", "tel", "refined oil", "mustard oil", "sarson tel", "तेल"],
+        "sugar": ["sugar", "chini", "चीनी", "शक्कर"],
+        "salt": ["salt", "namak", "नमक"],
+        "onion": ["onion", "pyaz", "pyaaz", "प्याज"],
+        "potato": ["potato", "aloo", "आलू"],
+        "tomato": ["tomato", "tamatar", "टमाटर"],
+        "eggs": ["eggs", "egg", "anda", "ande", "अंडा", "अंडे"],
+        "paneer": ["paneer", "पनीर"],
+        "curd": ["curd", "dahi", "दही"],
+        "ghee": ["ghee", "घी"],
+        "butter": ["butter", "makhan", "मक्खन", "बटर"],
+        "tea": ["tea", "chai", "chaay", "चाय"],
+        "biscuit": ["biscuit", "biscuits", "बिस्कुट", "बिस्किट"],
+        "maggi": ["maggi", "noodles", "मैगी"],
+        "soap": ["soap", "saabun", "साबुन"],
+        "shampoo": ["shampoo", "शैंपू", "शैम्पू"],
     }
     
     detected_item = None
@@ -262,11 +265,12 @@ def simple_fallback_parser(user_input: str) -> dict:
         "chahiye", "chahye", "chahta", "chahti",
         "want", "need", "get",
         "bhej do", "bhejo",
+        "खत्म", "खतम", "ऑर्डर", "ले आओ", "लाओ", "लाना", "मंगवा", "मंगा", "चाहिए", "भेज",
         "from zepto", "through zepto", "from swiggy", "from swiggy instamart", "from amazon",
     ]
     has_buy_intent = any(kw in text_lower for kw in buy_keywords)
     
-    urgent_keywords = ["urgent", "jaldi", "abhi", "turant"]
+    urgent_keywords = ["urgent", "jaldi", "abhi", "turant", "जल्दी", "अभी", "तुरंत"]
     urgency = "high" if any(kw in text_lower for kw in urgent_keywords) else "normal"
     
     return {

@@ -155,6 +155,7 @@ interface GANGUStore {
   setCancelling: (cancelling: boolean) => void
   setCancelled: (cancelled: boolean) => void
   setAbortController: (controller: AbortController | null) => void
+  clearRequest: () => void
   resetSession: () => void
 
   // Auth actions
@@ -244,6 +245,17 @@ export const useGANGUStore = create<GANGUStore>()(
             : { isCancelled: false }
         ),
       setAbortController: (controller) => set({ abortController: controller }),
+
+      clearRequest: () =>
+        set({
+          agentSteps: [],
+          currentStep: null,
+          intent: null,
+          comparison: null,
+          recommendation: null,
+          isCancelling: false,
+          isCancelled: false,
+        }),
 
       resetSession: () =>
         set({

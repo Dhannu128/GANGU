@@ -7,7 +7,7 @@ interface EmptyStateProps {
   onTry: (prompt: string) => void
 }
 
-const SAMPLE = 'Doodh khatam ho gaya'
+const SAMPLE = 'Order 2 litres of milk'
 
 export default function EmptyState({ onTry }: EmptyStateProps) {
   return (
