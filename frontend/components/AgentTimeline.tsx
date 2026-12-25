@@ -1,9 +1,9 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Check, Loader, X } from 'lucide-react'
 import AgentFace, { type AgentFaceState } from '@/components/agents/AgentFace'
-import { AGENTS } from '@/lib/agents'
+import { AGENTS, type Agent } from '@/lib/agents'
 import { useGANGUStore } from '@/lib/store'
 import { cancelProcessing } from '@/lib/api'
 
@@ -30,25 +30,12 @@ interface AgentPipelineProps {
   request?: string
 }
 
-function useElapsed(running: boolean) {
-  const [seconds, setSeconds] = useState(0)
-  useEffect(() => {
-    if (!running) return
-    const started = Date.now()
-    const timer = window.setInterval(() => setSeconds(Math.floor((Date.now() - started) / 1000)), 1000)
-    return () => {
-      window.clearInterval(timer)
-      setSeconds(0)
-    }
-  }, [running])
-  return seconds
-}
-
 export default function AgentTimeline({ request }: AgentPipelineProps) {
   const {
     agentSteps,
     sessionId,
     isCancelling,
+    isCancelled,
     isProcessing,
     setCancelling,
     setCancelled,
@@ -70,11 +57,11 @@ export default function AgentTimeline({ request }: AgentPipelineProps) {
     try {
       await cancelProcessing(sessionId)
       setCancelled(true)
-      pushToast({ variant: 'info', title: 'Request stopped', description: 'Nothing was ordered.' })
+      pushToast({ variant: 'info', title: 'Order cancelled', description: 'Nothing was ordered.' })
     } catch (error) {
       console.error('Cancel error:', error)
       setCancelled(true)
-      setCancelError('Stopped on this screen. The server may take a moment to finish cleaning up.')
+      setCancelError('Cancelled on this screen. The server may take a moment to finish cleaning up.')
     }
   }
 
@@ -88,21 +75,22 @@ export default function AgentTimeline({ request }: AgentPipelineProps) {
     if (reported === 'processing' && !isProcessing && step !== 'purchase') return 'error'
     return reported ?? 'pending'
   }
-  const jobOf = (step: string, state: AgentState, job: string) => {
+  const noteOf = ({ step, name }: Agent, state: AgentState) => {
     if (step === 'purchase' && state === 'turn') return 'Needs your yes to order'
     if (step === 'purchase' && orderPlaced) return orderSimulated ? 'Safe test, nothing was bought' : 'Order placed'
-    return (state !== 'pending' && agentSteps.find((s) => s.step === step)?.message) || job
+    return (state !== 'pending' && agentSteps.find((s) => s.step === step)?.message) || `${name} agent`
   }
 
   const completed = AGENTS.filter((a) => stateOf(a.step) === 'complete').length
   const hasError = agentSteps.some((s) => s.status === 'error') || AGENTS.some((a) => stateOf(a.step) === 'error')
   const started = agentSteps.length > 0 || isProcessing
   const working = isProcessing && !hasError && !isCancelling
-  const elapsed = useElapsed(working)
   const progress = Math.round((completed / AGENTS.length) * 100)
 
   const status = isCancelling
-    ? { text: 'Stopping', tone: 'stop' }
+    ? { text: 'Cancelling', tone: 'stop' }
+    : isCancelled
+      ? { text: 'Cancelled', tone: 'stop' }
     : hasError
       ? { text: 'Needs a look', tone: 'stop' }
       : working
@@ -120,14 +108,24 @@ export default function AgentTimeline({ request }: AgentPipelineProps) {
         <span className={`pipeline-status is-${status.tone}`} role="status">{status.text}</span>
       </header>
 
+      {working && (
+        <button type="button" onClick={handleCancel} className="pipeline-cancel">
+          <X aria-hidden /> Cancel order
+        </button>
+      )}
+      {isCancelling && (
+        <p className="pipeline-cancel is-busy" role="status"><Loader className="animate-spin" aria-hidden /> Cancelling order…</p>
+      )}
+      {cancelError && <p className="pipeline-note">{cancelError}</p>}
+
       {started ? (
         <>
           {request && <p className="pipeline-request">&ldquo;{request}&rdquo;</p>}
           <p className="pipeline-count">
-            <span>{completed} of {AGENTS.length} agents done</span>
-            {working && elapsed > 0 && <span>{elapsed} seconds</span>}
+            <span>{completed} of {AGENTS.length} checks</span>
+            <strong>{progress}%</strong>
           </p>
-          <div className="pipeline-progress" role="progressbar" aria-label="Agents finished" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+          <div className="pipeline-progress" role="progressbar" aria-label="Checks finished" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
             <span style={{ width: `${progress}%` }} />
           </div>
         </>
@@ -148,27 +146,17 @@ export default function AgentTimeline({ request }: AgentPipelineProps) {
                 {state === 'complete' && <span className="agent-tick" aria-hidden><Check strokeWidth={4} /></span>}
               </span>
               <div className="pipeline-body">
-                <p className="pipeline-name">{agent.name}<span className="sr-only"> agent</span></p>
-                <p className="pipeline-job">{jobOf(agent.step, state, agent.job)}</p>
+                <p className="pipeline-name">{agent.action}</p>
+                <p className="pipeline-job">{noteOf(agent, state)}</p>
                 {platforms && platforms.length > 0 && (
                   <p className="pipeline-stores">{platforms.map((platform) => <span key={platform}>{platform}</span>)}</p>
                 )}
+                {started && <span className={state === 'turn' || state === 'error' ? 'pipeline-state' : 'sr-only'}>{STATE_LABEL[state]}</span>}
               </div>
-              {started && <span className="pipeline-state">{STATE_LABEL[state]}</span>}
             </li>
           )
         })}
       </ol>
-
-      {working && (
-        <button type="button" onClick={handleCancel} className="btn-secondary pipeline-stop">
-          <X aria-hidden /> Stop this request
-        </button>
-      )}
-      {isCancelling && (
-        <p className="pipeline-note" role="status"><Loader className="animate-spin" aria-hidden /> Stopping the request…</p>
-      )}
-      {cancelError && <p className="pipeline-note">{cancelError}</p>}
     </section>
   )
 }

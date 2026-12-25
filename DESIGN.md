@@ -25,10 +25,10 @@ Tokens are CSS variables in `frontend/styles/globals.css`. `tailwind.config.js` 
 | `--brand-soft`, `--brand-line` | #DDF3F0, #9ED7D0 | Selected items, reasons |
 | `--ink`, `--ink-muted` | #102033, #4F6072 | Text |
 | `--line`, `--line-strong` | #D4DEE8, #75899C | Card edges, field and button edges |
-| `--amber`, `--amber-ink`, `--amber-soft` | #F2A81D, #8A3F08, #FEF1DA | Only where the person must act, and for estimated prices |
+| `--amber`, `--amber-ink`, `--amber-soft` | #F2A81D, #8A3F08, #FEF1DA | The working agent, where the person must act, and estimated prices |
 | `--danger`, `--danger-soft` | #A8261A, #FDECEA | Errors, stop, delete |
 
-Amber means "your turn". Do not use it as decoration.
+Amber means "look here": the agent that is working now, or "your turn". Do not use it as decoration.
 
 ## Type
 
@@ -48,7 +48,7 @@ Cards 20px (`--radius-card`), buttons and fields 13px (`--radius-control`), smal
 |---|---|---|
 | `AgentFace` | `components/agents/AgentFace.tsx` | Seven characters. States: idle, waiting (eyes closed), working (moves), done. Decorative, so always write the name beside it |
 | `AGENTS`, `FULL_NAME` | `lib/agents.ts` | One source for agent names, jobs and backend step keys |
-| Request progress | `AgentTimeline.tsx` | All seven agents, always on the right on desktop. States: Waiting, Working, Done, Your turn, Stopped. Each has a word, a colour and a face |
+| Request progress | `AgentTimeline.tsx` | All seven agents, always on the right on desktop. Waiting is plain, Working is an amber card, Done is a teal-tint card with a tick, Your turn and Stopped also carry a label. While it works, a red "Cancel order" button sits at the top |
 | Live demo | `landing/PipelineDemo.tsx` | Agents stand around one spoken request. Stops at Purchase until the visitor says yes. Has a pause button |
 | Buttons | `.btn-primary`, `.btn-secondary`, `.btn-speak`, `.btn-example` | 48px minimum, 56 to 60px for the main action |
 | Mic | `.mic-button`, `VoiceInput.tsx` | 116px, teal; red while listening. States: Tap and speak, Opening the microphone, Listening. A 2.5 second pause ends the request |
