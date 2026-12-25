@@ -1,5 +1,6 @@
 'use client'
 
+import { Calendar } from 'lucide-react'
 import { useGANGUStore } from '@/lib/store'
 
 export default function TodayPanel() {
@@ -9,13 +10,12 @@ export default function TodayPanel() {
   const total = todayOrders.reduce((sum, o) => sum + o.total, 0)
 
   return (
-    <p className="pipeline-today">
-      <span>Today</span>
-      <strong>
-        {todayOrders.length === 0
-          ? 'No orders yet'
-          : `${todayOrders.length} ${todayOrders.length === 1 ? 'order' : 'orders'}, ₹${total.toLocaleString('en-IN')}`}
-      </strong>
-    </p>
+    <section className="surface-card today" aria-labelledby="today-title">
+      <h2 id="today-title"><Calendar aria-hidden /> Today</h2>
+      <dl>
+        <div><dt>Orders</dt><dd>{todayOrders.length}</dd></div>
+        <div><dt>Spent</dt><dd className="today-spent">₹{total.toLocaleString('en-IN')}</dd></div>
+      </dl>
+    </section>
   )
 }

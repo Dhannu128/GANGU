@@ -8,7 +8,7 @@ import LeftRail from './LeftRail'
 import MobileNav from './MobileNav'
 import Logo from '@/components/Logo'
 import Link from 'next/link'
-import { Loader } from 'lucide-react'
+import { Loader, MapPin } from 'lucide-react'
 
 interface AppShellProps {
   children: React.ReactNode
@@ -52,7 +52,7 @@ export default function AppShell({ children }: AppShellProps) {
   if (!hydrated || !auth.initialized) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <Loader className="w-6 h-6 text-neel animate-spin" aria-label="Loading" />
+        <Loader className="w-6 h-6 text-brand animate-spin" aria-label="Loading" />
       </div>
     )
   }
@@ -61,8 +61,8 @@ export default function AppShell({ children }: AppShellProps) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
         <Logo />
-        <p className="text-body-muted">Redirecting to sign in…</p>
-        <Link href="/signin" className="btn-primary text-sm">
+        <p className="text-ink-muted">Redirecting to sign in…</p>
+        <Link href="/signin" className="btn-primary">
           Sign in
         </Link>
       </div>
@@ -72,7 +72,15 @@ export default function AppShell({ children }: AppShellProps) {
   return (
     <div className="gangu-app min-h-screen relative">
       <LeftRail />
-      <div className="app-content">{children}</div>
+      <div className="app-content">
+        <header className="mobile-topbar">
+          <Link href="/" className="topbar-brand"><Logo size={36} /> GANGU<span className="sr-only"> home</span></Link>
+          <Link href="/app/settings" className="topbar-address">
+            <MapPin aria-hidden /><span>{settings.address || 'Add address'}</span>
+          </Link>
+        </header>
+        {children}
+      </div>
       <MobileNav />
     </div>
   )

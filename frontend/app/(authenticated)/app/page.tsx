@@ -11,6 +11,7 @@ import OrderConfirmation from '@/components/OrderConfirmation'
 import ZeptoOtpDialog from '@/components/ZeptoOtpDialog'
 import SuccessScreen from '@/components/SuccessScreen'
 import Greeting from '@/components/app/Greeting'
+import EmptyState from '@/components/app/EmptyState'
 import TodayPanel from '@/components/app/TodayPanel'
 import QuickReorder from '@/components/app/QuickReorder'
 import { AlertCircle, WifiOff } from 'lucide-react'
@@ -45,6 +46,8 @@ export default function AppHome() {
     resetSession,
     orderPlaced,
     pastOrders,
+    agentSteps,
+    isProcessing,
     settings,
   } = useGANGUStore()
 
@@ -225,6 +228,8 @@ export default function AppHome() {
     handleUserInput(`Order ${last.itemSummary.split('·')[0].trim()}`)
   }
 
+  const isFirstUse = pastOrders.length === 0 && agentSteps.length === 0 && !isProcessing
+
   return (
     <main className="workspace">
       {!isOnline && (
@@ -238,16 +243,18 @@ export default function AppHome() {
         <div className="workspace-main">
           <Greeting onReorder={pastOrders[0] ? handleReorderLast : undefined} />
 
-          <section className="speak-panel" aria-label="Make a request">
+          <section className="surface-card speak-panel" aria-label="Make a request">
             <VoiceInput onTranscription={handleUserInput} />
+            <p className="or-type">or type</p>
             <TextInput onSend={handleUserInput} />
           </section>
+
+          {isFirstUse && <EmptyState onTry={handleUserInput} />}
         </div>
 
-        <aside className="workspace-side" aria-label="Request progress">
-          <AgentTimeline request={lastRequest || undefined}>
-            <TodayPanel />
-          </AgentTimeline>
+        <aside className="workspace-side" aria-label="Today and request progress">
+          <TodayPanel />
+          <AgentTimeline request={lastRequest || undefined} />
           <QuickReorder onPick={handleUserInput} />
         </aside>
 

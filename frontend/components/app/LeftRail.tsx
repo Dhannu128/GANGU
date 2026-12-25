@@ -47,7 +47,7 @@ export default function LeftRail() {
   return (
     <aside className="app-rail" aria-label="GANGU">
       <Link href="/" className="rail-brand">
-        <Logo size={36} />
+        <Logo size={42} />
         <span>
           <strong>GANGU</strong>
           <small>grocery help by voice</small>
@@ -71,7 +71,7 @@ export default function LeftRail() {
         <MapPin aria-hidden />
         <span>
           <small>Delivering to</small>
-          <strong>{settings.address || 'Add a delivery address'}</strong>
+          <strong>{settings.address || 'Add address'}</strong>
         </span>
       </Link>
 

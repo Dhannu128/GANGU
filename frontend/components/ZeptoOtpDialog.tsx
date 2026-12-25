@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { KeyRound, Loader, ShieldCheck, X } from 'lucide-react'
+import { Loader, ShieldCheck, X } from 'lucide-react'
+import AgentFace from '@/components/agents/AgentFace'
 import { useDialog } from '@/lib/useDialog'
 
 interface ZeptoOtpDialogProps {
@@ -31,7 +32,7 @@ export default function ZeptoOtpDialog({ otpType, onSubmit, onCancel }: ZeptoOtp
     <div className="dialog-overlay">
       <div ref={dialogRef} className="dialog animate-rise" role="dialog" aria-modal="true" aria-labelledby="zepto-otp-title">
         <button onClick={onCancel} disabled={loading} aria-label="Cancel Zepto order" className="dialog-close"><X aria-hidden /></button>
-        <span className="result-badge is-info" aria-hidden><KeyRound /></span>
+        <div className="result-face"><AgentFace agent="buy" /></div>
         <h2 id="zepto-otp-title">Enter the code from Zepto</h2>
         <p className="dialog-lede">
           Zepto sent a {otpType === 'payment' ? 'payment' : 'sign-in'} code to your registered mobile number. GANGU uses it once and does not save it.

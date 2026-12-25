@@ -2,8 +2,9 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { Mic, Plus, Trash2, X } from 'lucide-react'
+import AgentFace from '@/components/agents/AgentFace'
 import { useGANGUStore, type SavedList } from '@/lib/store'
-import { ListOrdered, Plus, Send, Trash2, Save, X } from 'lucide-react'
 
 export default function ListsPage() {
   const router = useRouter()
@@ -14,174 +15,116 @@ export default function ListsPage() {
   const [draftItem, setDraftItem] = useState('')
   const [draftItems, setDraftItems] = useState<string[]>([])
 
-  const handleCreate = () => {
-    if (!draftName.trim() || draftItems.length === 0) return
-    const list: SavedList = {
-      id: `list-${Date.now()}`,
-      name: draftName.trim(),
-      items: draftItems,
-    }
-    addSavedList(list)
+  const closeForm = () => {
     setCreating(false)
     setDraftName('')
     setDraftItems([])
     setDraftItem('')
   }
 
+  const addItem = () => {
+    if (!draftItem.trim()) return
+    setDraftItems((items) => [...items, draftItem.trim()])
+    setDraftItem('')
+  }
+
+  const handleCreate = () => {
+    if (!draftName.trim() || draftItems.length === 0) return
+    addSavedList({ id: `list-${Date.now()}`, name: draftName.trim(), items: draftItems })
+    closeForm()
+  }
+
+  // The order screen picks this up and puts it in the request field.
   const handleDispatch = (list: SavedList) => {
-    const message = `Order ${list.items.join(', ')}`
-    sessionStorage.setItem('gangu-prefill', message)
+    sessionStorage.setItem('gangu-prefill', `Order ${list.items.join(', ')}`)
     router.push('/app')
   }
 
   return (
     <main className="account-page">
-      <div>
-        <header className="account-head flex flex-col items-stretch gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1>Your shopping lists</h1>
-            <p className="text-slate-400">Saved in this browser. Use a list to prepare a new request for review.</p>
+      <header className="account-head">
+        <div>
+          <h1>Saved lists</h1>
+          <p>Keep the things you buy often in one list, and ask for all of them together.</p>
+        </div>
+        {!creating && savedLists.length > 0 && (
+          <button type="button" onClick={() => setCreating(true)} className="btn-primary"><Plus aria-hidden /> New list</button>
+        )}
+      </header>
+
+      {creating && (
+        <section className="surface-card panel animate-rise" aria-labelledby="new-list-title">
+          <div className="panel-head">
+            <h2 id="new-list-title">New list</h2>
+            <button type="button" onClick={closeForm} className="icon-button" aria-label="Close without saving"><X aria-hidden /></button>
           </div>
-          <button onClick={() => setCreating(true)} className="btn-primary w-full text-sm sm:w-auto sm:flex-shrink-0">
-            <Plus className="w-4 h-4" />
-            New list
-          </button>
-        </header>
 
-        {creating && (
-          <div className="surface-card p-6 mb-5 animate-rise">
-            <div className="flex items-center justify-between mb-5">
-              <h3 className="text-display text-xl">Create a list</h3>
-              <button
-                onClick={() => {
-                  setCreating(false)
-                  setDraftName('')
-                  setDraftItems([])
-                }}
-                className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 hover:bg-white/10 flex items-center justify-center text-slate-400"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
+          <div className="field">
+            <label htmlFor="list-name" className="field-label">List name</label>
+            <input id="list-name" type="text" value={draftName} onChange={(e) => setDraftName(e.target.value)} placeholder="Weekly basics" className="input-base" autoFocus />
+          </div>
 
-            <input
-              type="text"
-              value={draftName}
-              onChange={(e) => setDraftName(e.target.value)}
-              placeholder="List name (e.g. Weekly basics)"
-              className="input-base mb-3"
-            />
-
-            <div className="flex flex-col gap-2 mb-3 sm:flex-row">
+          <div className="field">
+            <label htmlFor="list-item" className="field-label">Add an item</label>
+            <div className="field-row">
               <input
+                id="list-item"
                 type="text"
                 value={draftItem}
                 onChange={(e) => setDraftItem(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && draftItem.trim()) {
-                    setDraftItems((arr) => [...arr, draftItem.trim()])
-                    setDraftItem('')
-                  }
-                }}
-                placeholder="Add item, e.g. Atta 5 kg"
-                className="input-base flex-1"
+                onKeyDown={(e) => { if (e.key === 'Enter') addItem() }}
+                placeholder="Atta 5 kg"
+                className="input-base"
               />
-              <button
-                onClick={() => {
-                  if (draftItem.trim()) {
-                    setDraftItems((arr) => [...arr, draftItem.trim()])
-                    setDraftItem('')
-                  }
-                }}
-                className="btn-secondary w-full sm:w-auto"
-              >
-                <Plus className="w-4 h-4" />
-                Add
-              </button>
+              <button type="button" onClick={addItem} className="btn-secondary"><Plus aria-hidden /> Add</button>
             </div>
-
-            {draftItems.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-5">
-                {draftItems.map((it, i) => (
-                  <span
-                    key={i}
-                    className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-200 text-sm font-semibold"
-                  >
-                    {it}
-                    <button
-                      onClick={() => setDraftItems((arr) => arr.filter((_, j) => j !== i))}
-                      className="text-amber-300/60 hover:text-amber-200"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </span>
-                ))}
-              </div>
-            )}
-
-            <button
-              onClick={handleCreate}
-              disabled={!draftName.trim() || draftItems.length === 0}
-              className="btn-primary w-full"
-            >
-              <Save className="w-4 h-4" />
-              Save list
-            </button>
           </div>
-        )}
 
-        {savedLists.length === 0 && !creating ? (
-          <div className="surface-card p-10 text-center">
-            <ListOrdered className="w-10 h-10 mx-auto mb-4 text-slate-700" />
-            <p className="text-slate-400 mb-5">No saved lists yet.</p>
-            <button onClick={() => setCreating(true)} className="btn-primary">
-              <Plus className="w-4 h-4" />
-              Create your first list
-            </button>
+          {draftItems.length > 0 && (
+            <ul className="item-chips" aria-label="Items in this list">
+              {draftItems.map((item, i) => (
+                <li key={`${item}-${i}`}>
+                  {item}
+                  <button type="button" onClick={() => setDraftItems((items) => items.filter((_, j) => j !== i))} aria-label={`Remove ${item}`}><X aria-hidden /></button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="form-actions">
+            <button type="button" onClick={handleCreate} disabled={!draftName.trim() || draftItems.length === 0} className="btn-primary btn-large">Save list</button>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {savedLists.map((list) => (
-              <article key={list.id} className="surface-card p-6">
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <div>
-                    <h3 className="text-display text-xl mb-1">{list.name}</h3>
-                    <p className="text-xs text-slate-500">
-                      {list.items.length} items
-                      {list.lastUsed && (
-                        <>
-                          <span className="text-slate-700 mx-2">·</span>
-                          last used {list.lastUsed}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                  <button
-                    onClick={() => removeSavedList(list.id)}
-                    className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 hover:bg-rose-500/15 hover:border-rose-500/30 hover:text-rose-300 text-slate-500 flex items-center justify-center transition-all"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+        </section>
+      )}
+
+      {savedLists.length === 0 && !creating && (
+        <section className="surface-card empty">
+          <AgentFace agent="plan" />
+          <h2>No lists yet</h2>
+          <p>Make one for the weekly basics, like atta, doodh and chai patti. It is saved on this device.</p>
+          <button type="button" onClick={() => setCreating(true)} className="btn-primary"><Plus aria-hidden /> Make a list</button>
+        </section>
+      )}
+
+      {savedLists.length > 0 && (
+        <div className="card-grid" style={creating ? { marginTop: '1.1rem' } : undefined}>
+          {savedLists.map((list) => (
+            <article key={list.id} className="surface-card panel">
+              <div className="panel-head">
+                <div>
+                  <h2>{list.name}</h2>
+                  <p>{list.items.length} {list.items.length === 1 ? 'item' : 'items'}{list.lastUsed ? `, last used ${list.lastUsed}` : ''}</p>
                 </div>
-
-                <ul className="space-y-1.5 mb-5">
-                  {list.items.map((item, i) => (
-                    <li key={i} className="text-sm text-slate-300 flex items-center gap-2">
-                      <span className="w-1 h-1 rounded-full bg-amber-400" />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-
-                <button onClick={() => handleDispatch(list)} className="btn-primary w-full text-sm">
-                  <Send className="w-4 h-4" />
-                  Review this list
-                </button>
-              </article>
-            ))}
-          </div>
-        )}
-      </div>
+                <button type="button" onClick={() => removeSavedList(list.id)} className="icon-button is-danger" aria-label={`Delete ${list.name}`}><Trash2 aria-hidden /></button>
+              </div>
+              <ul className="item-chips">
+                {list.items.map((item, i) => <li key={`${item}-${i}`} className="is-plain">{item}</li>)}
+              </ul>
+              <button type="button" onClick={() => handleDispatch(list)} className="btn-primary"><Mic aria-hidden /> Use this list</button>
+            </article>
+          ))}
+        </div>
+      )}
     </main>
   )
 }

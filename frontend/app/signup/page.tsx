@@ -10,8 +10,10 @@ import {
   signInWithPopup,
 } from 'firebase/auth'
 import { ArrowLeft, Check, LoaderCircle, Mic, Phone, ShieldCheck } from 'lucide-react'
+import AgentFace from '@/components/agents/AgentFace'
 import Logo from '@/components/Logo'
 import { auth, googleProvider } from '@/lib/firebase'
+import { AGENTS } from '@/lib/agents'
 import { authErrorMessage } from '@/lib/auth-errors'
 import { useGANGUStore } from '@/lib/store'
 
@@ -125,23 +127,26 @@ export default function SignupPage() {
   return (
     <main className="auth-page">
       <header className="auth-header">
-        <Link href="/" className="brand-lockup" aria-label="GANGU home">
+        <Link href="/" className="brand-lockup">
           <Logo size={38} />
-          <span><strong>GANGU</strong></span>
+          <strong>GANGU<span className="sr-only"> home</span></strong>
         </Link>
         <Link href="/" className="quiet-link"><ArrowLeft aria-hidden /> Back to home</Link>
       </header>
 
       <div className="auth-layout">
         <section className="auth-intro" aria-labelledby="auth-heading">
-          <h1 id="auth-heading">Namaste. Sign in and start your list.</h1>
+          <h1 id="auth-heading">Namaste! Your agents are ready.</h1>
           <p className="auth-lede">
-            It takes less than a minute. After that, speak or type what you need, and check everything before anything is ordered.
+            Sign in once, then speak or type what you need. You check everything before it is ordered.
           </p>
+          <div className="auth-crew">
+            {AGENTS.map((agent) => <AgentFace key={agent.id} agent={agent.id} />)}
+          </div>
           <ul className="trust-list">
             <li><Mic aria-hidden /><span><strong>Speak or type</strong>Hindi, English or Hinglish</span></li>
             <li><ShieldCheck aria-hidden /><span><strong>You decide</strong>Every order needs your confirmation</span></li>
-            <li><Check aria-hidden /><span><strong>Honest prices</strong>Live and estimated data are always labelled</span></li>
+            <li><Check aria-hidden /><span><strong>Honest prices</strong>Live and estimated prices are always marked</span></li>
           </ul>
         </section>
 

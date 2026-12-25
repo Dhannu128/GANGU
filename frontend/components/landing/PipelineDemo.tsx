@@ -1,78 +1,55 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Bell, BadgeCheck, Brain, Check, ListChecks, Loader, Mic, Pause, Play, RotateCcw, Scale, Search, ShieldCheck, ShoppingBag,
-} from 'lucide-react'
+import { Check, Mic, Pause, Play, RotateCcw } from 'lucide-react'
+import AgentFace from '@/components/agents/AgentFace'
+import { AGENTS, type AgentId } from '@/lib/agents'
 
-// An illustrative run of GANGU's agent pipeline for the landing page.
-// Each agent goes Waiting -> Working -> Done in order, then the run stops
-// at the review step, because GANGU never orders without a confirmation.
+// An example run of the seven agents for the landing page. They stand around
+// one spoken request and work one by one. The run always stops at Purchase
+// until the visitor says yes, because GANGU never orders without one.
 
 type Option = { name: string; store: string; price: number; eta: string; source: 'Live price' | 'Estimated' }
-type Sample = {
-  label: string
-  request: string
-  understood: string
-  plan: string
-  options: Option[]
-  reason: string
-}
+type Sample = { label: string; request: string; understood: string; options: Option[] }
 
 const SAMPLES: Sample[] = [
   {
     label: 'Safed chane',
     request: 'Safed chane order kar do',
     understood: 'White chickpeas (kabuli chana), 1 kg',
-    plan: '1 item to find, quantity 1 kg',
     options: [
       { name: 'Kabuli Chana, 1 kg', store: 'Zepto', price: 139, eta: '12 min', source: 'Live price' },
       { name: 'Kabuli Chana Premium, 1 kg', store: 'Swiggy Instamart', price: 152, eta: '18 min', source: 'Estimated' },
       { name: 'Kabuli Chana, 500 g x 2', store: 'Zepto', price: 146, eta: '12 min', source: 'Live price' },
     ],
-    reason: 'Live price, in stock and the fastest delivery.',
   },
   {
     label: 'Atta and doodh',
     request: 'Do kilo atta aur ek litre doodh',
     understood: 'Wheat atta 2 kg, toned milk 1 litre',
-    plan: '2 items to find, quantities kept',
     options: [
       { name: 'Atta 2 kg + Toned milk 1 L', store: 'Zepto', price: 168, eta: '10 min', source: 'Live price' },
       { name: 'Atta 2 kg + Toned milk 1 L', store: 'Swiggy Instamart', price: 174, eta: '16 min', source: 'Estimated' },
     ],
-    reason: 'Both items in one order, lowest live total.',
   },
   {
     label: 'Chai patti',
     request: 'Chai patti chahiye, 250 gram',
     understood: 'Tea leaves, 250 g',
-    plan: '1 item to find, quantity 250 g',
     options: [
       { name: 'Assam Tea Leaves, 250 g', store: 'Swiggy Instamart', price: 125, eta: '15 min', source: 'Estimated' },
       { name: 'Assam Tea Leaves, 250 g', store: 'Zepto', price: 118, eta: '11 min', source: 'Live price' },
     ],
-    reason: 'Cheapest live price and it arrives first.',
   },
 ]
 
-const AGENTS = [
-  { key: 'intent', name: 'Intent agent', icon: Brain },
-  { key: 'plan', name: 'Planner agent', icon: ListChecks },
-  { key: 'search', name: 'Search agent', icon: Search },
-  { key: 'compare', name: 'Comparison agent', icon: Scale },
-  { key: 'decide', name: 'Decision agent', icon: BadgeCheck },
-] as const
-
-const AFTER_CONFIRM = [
-  { name: 'Purchase agent', icon: ShoppingBag },
-  { name: 'Notification agent', icon: Bell },
-]
-
-const STEP_MS = 1100
+const STEP_MS = 1500
+const PURCHASE = AGENTS.findIndex((a) => a.id === 'buy')
+const RADIUS = 36.5
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 function bestIndex(options: Option[]) {
-  // The suggestion is the first live-price option with the lowest price.
+  // The suggestion is the cheapest option that has a live price.
   let best = 0
   options.forEach((o, i) => {
     const b = options[best]
@@ -81,167 +58,139 @@ function bestIndex(options: Option[]) {
   return best
 }
 
+function positionOf(index: number) {
+  const angle = ((-90 + (index * 360) / AGENTS.length) * Math.PI) / 180
+  // Rounded so the server and the browser print the same style string.
+  return {
+    left: `${(50 + RADIUS * Math.cos(angle)).toFixed(2)}%`,
+    top: `${(48.7 + RADIUS * 1.015 * Math.sin(angle)).toFixed(2)}%`,
+  }
+}
+
 export default function PipelineDemo() {
   const [sampleIndex, setSampleIndex] = useState(0)
-  const [step, setStep] = useState(-1) // -1 = not started, AGENTS.length = finished
+  const [step, setStep] = useState(0) // AGENTS.length means the run has finished
+  const [confirmed, setConfirmed] = useState(false)
   const [playing, setPlaying] = useState(false)
-  const [reducedMotion, setReducedMotion] = useState(false)
   const rootRef = useRef<HTMLDivElement | null>(null)
   const startedRef = useRef(false)
 
   const sample = SAMPLES[sampleIndex]
-  const suggested = bestIndex(sample.options)
-  const done = step >= AGENTS.length
-  const running = playing && !done
+  const pick = sample.options[bestIndex(sample.options)]
+  const finished = step >= AGENTS.length
+  const yourTurn = step === PURCHASE && !confirmed
 
   const start = useCallback((index: number) => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    startedRef.current = true
     setSampleIndex(index)
-    if (reducedMotion) {
-      setStep(AGENTS.length)
-      setPlaying(false)
-      return
-    }
-    setStep(0)
-    setPlaying(true)
-  }, [reducedMotion])
-
-  useEffect(() => {
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const sync = () => setReducedMotion(media.matches)
-    sync()
-    media.addEventListener('change', sync)
-    return () => media.removeEventListener('change', sync)
+    setConfirmed(false)
+    // With reduced motion, go straight to the moment that needs a decision.
+    setStep(reduced ? PURCHASE : 0)
+    setPlaying(!reduced)
   }, [])
 
-  // Start the first run when the demo scrolls into view.
+  // The first run starts when the demo scrolls into view.
   useEffect(() => {
     const node = rootRef.current
     if (!node) return
     const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting && !startedRef.current) {
-        startedRef.current = true
-        start(0)
-      }
-    }, { threshold: 0.4 })
+      if (entry.isIntersecting && !startedRef.current) start(0)
+    }, { threshold: 0.3 })
     observer.observe(node)
     return () => observer.disconnect()
   }, [start])
 
   useEffect(() => {
-    if (!playing || done) return
+    if (!playing || finished || yourTurn) return
     const timer = window.setTimeout(() => setStep((s) => s + 1), STEP_MS)
     return () => window.clearTimeout(timer)
-  }, [playing, step, done])
+  }, [playing, step, finished, yourTurn])
 
-  const stateOf = (i: number) => (i < step ? 'complete' : i === step && !done ? 'processing' : 'pending')
-
-  const detail = (key: string) => {
-    switch (key) {
-      case 'intent': return `Understood: ${sample.understood}`
-      case 'plan': return sample.plan
-      case 'search': return `Found ${sample.options.length} matches`
-      case 'compare': return 'Compared price, delivery time and stock'
-      case 'decide': return `Suggests ${sample.options[suggested].store}, ₹${sample.options[suggested].price}`
-      default: return ''
-    }
-  }
-  const workingText = (key: string) => {
-    switch (key) {
-      case 'intent': return 'Reading your words…'
-      case 'plan': return 'Working out what to look for…'
-      case 'search': return 'Checking Zepto and Swiggy Instamart…'
-      case 'compare': return 'Lining up the options…'
-      case 'decide': return 'Choosing the best option…'
-      default: return ''
-    }
+  const sayYes = () => {
+    setConfirmed(true)
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) setStep(AGENTS.length)
+    else setPlaying(true)
   }
 
-  const current = done ? 'All agents done. Waiting for your confirmation.' : step >= 0 ? `${AGENTS[step].name}: ${workingText(AGENTS[step].key)}` : 'Ready'
-  const progress = Math.max(0, Math.min(step, AGENTS.length)) / AGENTS.length
+  const working: Record<AgentId, string> = {
+    intent: 'Listening to your words',
+    plan: sample.understood,
+    search: 'Looking in Zepto and Swiggy Instamart',
+    compare: `Weighing ${sample.options.length} choices`,
+    decide: `${pick.store}, ₹${pick.price}, ${pick.eta}`,
+    buy: 'Placing the order',
+    notify: 'Sending you the good news',
+  }
+
+  const stateOf = (i: number) => {
+    if (i < step) return 'done'
+    if (i > step) return 'waiting'
+    return yourTurn ? 'turn' : 'working'
+  }
 
   return (
-    <div className="demo" ref={rootRef}>
-      <div className="demo-samples" role="group" aria-label="Try another request">
+    <div className="demo" id="demo" ref={rootRef}>
+      <div className="demo-samples" role="group" aria-label="Try a request">
         {SAMPLES.map((s, i) => (
-          <button key={s.label} type="button" aria-pressed={sampleIndex === i} onClick={() => start(i)}>
-            {s.label}
-          </button>
+          <button key={s.label} type="button" aria-pressed={sampleIndex === i} onClick={() => start(i)}>{s.label}</button>
         ))}
       </div>
 
-      <div className="demo-card">
-        <div className="demo-top">
-          <span className="demo-mic" aria-hidden><Mic /></span>
-          <div className="demo-said">
-            <p className="demo-label">You say</p>
-            <p className="demo-request" key={`${sampleIndex}-${step < 0 ? 'x' : 'y'}`}>&ldquo;{sample.request}&rdquo;</p>
-          </div>
-          <button
-            type="button"
-            className="demo-control"
-            onClick={() => (done || step < 0 ? start(sampleIndex) : setPlaying(!running))}
-            aria-label={done || step < 0 ? 'Play the run again' : running ? 'Pause the run' : 'Resume the run'}
-          >
-            {done || step < 0 ? <RotateCcw aria-hidden /> : running ? <Pause aria-hidden /> : <Play aria-hidden />}
-          </button>
+      <div className="demo-ring">
+        <svg className="demo-track" viewBox="0 0 100 98.5" aria-hidden="true">
+          <circle className="track-base" cx="50" cy="48" r={RADIUS} />
+          <circle
+            className="track-done" cx="50" cy="48" r={RADIUS} transform="rotate(-90 50 48)"
+            strokeDasharray={CIRCUMFERENCE}
+            strokeDashoffset={CIRCUMFERENCE * (1 - Math.min(step, AGENTS.length) / AGENTS.length)}
+          />
+        </svg>
+        <div className="demo-hub">
+          <Mic aria-hidden />
+          <strong>&ldquo;{sample.request}&rdquo;</strong>
+          <span>{finished ? 'All seven are done' : yourTurn ? 'Waiting for your yes' : `${step} of ${AGENTS.length} done`}</span>
         </div>
-
-        <div className="demo-progress" aria-hidden><span style={{ transform: `scaleX(${progress})` }} /></div>
-        <p className="demo-now" aria-live="polite">{current}</p>
-
-        <ol className="demo-steps">
+        <ol aria-label="The seven agents">
           {AGENTS.map((agent, i) => {
             const state = stateOf(i)
-            const Icon = agent.icon
             return (
-              <li key={agent.key} className={`is-${state}`}>
-                <span className="demo-node" aria-hidden>
-                  {state === 'complete' ? <Check strokeWidth={3} /> : state === 'processing' ? <Loader className="animate-spin" /> : <Icon />}
-                </span>
-                <div className="demo-body">
-                  <p className="demo-name">
-                    {agent.name}
-                    <span>{state === 'complete' ? 'Done' : state === 'processing' ? 'Working' : 'Waiting'}</span>
-                  </p>
-                  {state !== 'pending' && (
-                    <p className="demo-detail">{state === 'processing' ? workingText(agent.key) : detail(agent.key)}</p>
-                  )}
-                  {agent.key === 'search' && state !== 'pending' && (
-                    <p className="demo-stores"><span>Zepto</span><span>Swiggy Instamart</span></p>
-                  )}
+              <li key={agent.id} className={`demo-agent is-${state}`} style={positionOf(i)}>
+                <div className="demo-pic">
+                  <AgentFace agent={agent.id} state={state === 'turn' ? 'idle' : state} />
+                  {state === 'done' && <span className="agent-tick" aria-hidden><Check strokeWidth={4} /></span>}
                 </div>
+                <span className="demo-agent-name">{agent.name}<span className="sr-only">, {state === 'turn' ? 'waiting for your yes' : state}</span></span>
               </li>
             )
           })}
-          {AFTER_CONFIRM.map((agent) => (
-            <li key={agent.name} className="is-later">
-              <span className="demo-node" aria-hidden><agent.icon /></span>
-              <div className="demo-body">
-                <p className="demo-name">{agent.name}<span>After you confirm</span></p>
-              </div>
-            </li>
-          ))}
         </ol>
+      </div>
 
-        {done && (
-          <div className="demo-result">
-            <p className="demo-label">GANGU suggests</p>
-            <div className="demo-pick">
-              <div>
-                <p className="demo-pick-name">{sample.options[suggested].name}</p>
-                <p className="demo-pick-meta">
-                  {sample.options[suggested].store}, {sample.options[suggested].eta},{' '}
-                  <span className={sample.options[suggested].source === 'Live price' ? 'is-live' : 'is-est'}>{sample.options[suggested].source.toLowerCase()}</span>
-                </p>
-              </div>
-              <strong>₹{sample.options[suggested].price}</strong>
-            </div>
-            <p className="demo-why">{sample.reason}</p>
-            <p className="demo-confirm"><ShieldCheck aria-hidden /> Nothing is ordered until you tap Confirm.</p>
-          </div>
+      <div className={`surface-card demo-card${yourTurn ? ' is-turn' : ''}`} aria-live={yourTurn || finished ? 'polite' : 'off'}>
+        <AgentFace agent={finished ? 'notify' : AGENTS[step].id} state={finished || yourTurn ? 'idle' : 'working'} />
+        {finished ? (
+          <div><strong>Ho gaya! It arrives in {pick.eta}</strong><p>{pick.name}, ₹{pick.price}</p></div>
+        ) : yourTurn ? (
+          <div><strong>{pick.name}</strong><p>{pick.store}, {pick.eta}, {pick.source.toLowerCase()}</p></div>
+        ) : (
+          <div><strong>{AGENTS[step].name} agent</strong><p>{working[AGENTS[step].id]}</p></div>
+        )}
+        {yourTurn ? (
+          <button type="button" className="btn-primary" onClick={sayYes}>Yes, order for ₹{pick.price}</button>
+        ) : (
+          <button
+            type="button"
+            className="demo-control"
+            onClick={() => (finished ? start(sampleIndex) : setPlaying((p) => !p))}
+            aria-label={finished ? 'Play the example again' : playing ? 'Pause the example' : 'Play the example'}
+          >
+            {finished ? <RotateCcw aria-hidden /> : playing ? <Pause aria-hidden /> : <Play aria-hidden />}
+          </button>
         )}
       </div>
-      <p className="demo-caption">An example run. Prices are for illustration and are not live store data.</p>
+      <p className="demo-caption">This is an example. The prices are not live and nothing is ordered.</p>
     </div>
   )
 }

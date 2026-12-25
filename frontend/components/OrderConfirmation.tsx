@@ -51,7 +51,7 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
           <X aria-hidden />
         </button>
 
-        <h2 id="review-title">Check before you confirm</h2>
+        <h2 id="review-title">Is this right?</h2>
         <p id="review-note" className="dialog-lede">
           {isLive
             ? `This places a real order on ${product.platform}.`
@@ -78,8 +78,8 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
             <dd>{PAYMENT_LABELS[settings.paymentMethod]}</dd>
           </div>
           <div>
-            <dt>Price data</dt>
-            <dd><span className={`data-source is-${isLive ? 'live' : 'estimate'}`}>{isLive ? 'Live from provider' : 'Estimated, not live'}</span></dd>
+            <dt>Price</dt>
+            <dd><span className={`data-source is-${isLive ? 'live' : 'estimate'}`}>{isLive ? 'Live from the store' : 'Estimated, not live'}</span></dd>
           </div>
           <div className="bill-total">
             <dt>{isLive ? 'Total' : 'Estimated total'}</dt>
@@ -92,7 +92,7 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
         )}
 
         {!hasAddress && (
-          <p className="review-warning" role="alert"><MapPin aria-hidden /> Add a delivery address in Settings before confirming.</p>
+          <p className="review-warning" role="alert"><MapPin aria-hidden /> Add your delivery address first, then confirm.</p>
         )}
 
         <div className="dialog-actions">
@@ -104,7 +104,7 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
           </button>
         </div>
 
-        <p className="dialog-footnote"><ShieldCheck aria-hidden /> GANGU never orders without this confirmation.</p>
+        <p className="dialog-footnote"><ShieldCheck aria-hidden /> Nothing is ordered until you tap the button above.</p>
       </div>
     </div>
   )

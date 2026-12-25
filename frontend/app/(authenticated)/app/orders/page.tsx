@@ -1,13 +1,22 @@
 'use client'
 
 import { useMemo, useState } from 'react'
+import Link from 'next/link'
+import { Check, ChevronDown, Mic } from 'lucide-react'
+import AgentFace from '@/components/agents/AgentFace'
 import { useGANGUStore, type PastOrder } from '@/lib/store'
-import { Package, Truck, ShieldCheck, ChevronRight, Check, Filter, Calendar } from 'lucide-react'
 
-const STATUS_META: Record<PastOrder['status'], { label: string; pill: string }> = {
-  delivered:   { label: 'Delivered',   pill: 'pill-emerald' },
-  in_transit:  { label: 'In transit',  pill: 'pill-cyan' },
-  cancelled:   { label: 'Cancelled',   pill: 'pill-rose' },
+const STATUS_META: Record<PastOrder['status'], { label: string; tone: string }> = {
+  delivered: { label: 'Delivered', tone: 'is-ok' },
+  in_transit: { label: 'On the way', tone: 'is-wait' },
+  cancelled: { label: 'Cancelled', tone: 'is-bad' },
+}
+
+function readableDate(date: string) {
+  const parsed = new Date(date)
+  return Number.isNaN(parsed.getTime())
+    ? date
+    : parsed.toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 export default function OrdersPage() {
@@ -19,140 +28,88 @@ export default function OrdersPage() {
     () => ['all', ...Array.from(new Set(pastOrders.map((o) => o.platform)))],
     [pastOrders]
   )
-
   const filtered = pastOrders.filter((o) => platformFilter === 'all' || o.platform === platformFilter)
-
   const totalSpent = filtered.reduce((s, o) => s + o.total, 0)
 
   return (
     <main className="account-page">
-      <div>
-        <header className="account-head">
-          <h1>Order records</h1>
-          <p className="text-slate-500 text-sm mb-2">Shown from this browser only. Provider order history is not synced yet.</p>
-          <p className="text-slate-400">
-            {filtered.length} {filtered.length === 1 ? 'order' : 'orders'}
-            <span className="text-slate-700 mx-2">·</span>
-            <span className="text-slate-300 font-semibold">₹{totalSpent}</span> total
-          </p>
-        </header>
-
-        {/* Filter bar */}
-        <div className="surface-card p-4 mb-5 flex flex-wrap items-center gap-3">
-          <span className="text-sm font-bold text-slate-500 inline-flex items-center gap-1.5">
-            <Filter className="w-3 h-3" />
-            Platform
-          </span>
-          {platforms.map((p) => (
-            <button
-              key={p}
-              onClick={() => setPlatformFilter(p)}
-              className={`px-3 py-1.5 rounded-full text-xs font-semibold border transition-all ${
-                platformFilter === p
-                  ? 'bg-neel border-neel !text-white'
-                  : 'bg-white/[0.04] border-white/10 text-slate-300 hover:border-white/20'
-              }`}
-            >
-              {p === 'all' ? 'All platforms' : p}
-            </button>
-          ))}
+      <header className="account-head">
+        <div>
+          <h1>Past orders</h1>
+          <p>Orders saved on this device. Orders you made in the store&apos;s own app are not shown here.</p>
         </div>
+      </header>
 
-        {/* Orders list */}
-        {filtered.length === 0 ? (
-          <div className="surface-card p-10 text-center">
-            <Package className="w-10 h-10 mx-auto mb-4 text-slate-700" />
-            <p className="text-slate-400">No order records have been saved in this browser.</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
+      {pastOrders.length === 0 ? (
+        <section className="surface-card empty">
+          <AgentFace agent="notify" />
+          <h2>No orders yet</h2>
+          <p>When you order something, you will find it here with its price and status.</p>
+          <Link href="/app" className="btn-primary"><Mic aria-hidden /> Make a request</Link>
+        </section>
+      ) : (
+        <>
+          <section className="surface-card panel order-summary" aria-label="Summary">
+            <dl>
+              <div><dt>Orders</dt><dd>{filtered.length}</dd></div>
+              <div><dt>Spent</dt><dd>₹{totalSpent.toLocaleString('en-IN')}</dd></div>
+            </dl>
+            {platforms.length > 2 && (
+              <div className="choice-row" role="group" aria-label="Show orders from">
+                {platforms.map((p) => (
+                  <button key={p} type="button" onClick={() => setPlatformFilter(p)} aria-pressed={platformFilter === p} className="choice-button">
+                    {p === 'all' ? 'All stores' : p}
+                  </button>
+                ))}
+              </div>
+            )}
+          </section>
+
+          <ul className="order-list">
             {filtered.map((order) => {
               const isOpen = expanded === order.id
-              const statusMeta = STATUS_META[order.status]
+              const status = STATUS_META[order.status]
               return (
-                <article
-                  key={order.id}
-                  className={`surface-card transition-all ${isOpen ? 'border-amber-500/30' : ''}`}
-                >
+                <li key={order.id}>
                   <button
+                    type="button"
+                    className="order-row"
                     onClick={() => setExpanded(isOpen ? null : order.id)}
-                    className="w-full text-left p-5 grid grid-cols-12 gap-3 items-center"
+                    aria-expanded={isOpen}
+                    aria-controls={`order-${order.id}`}
                   >
-                    <div className="col-span-12 md:col-span-2">
-                      <p className="text-sm font-bold text-slate-500 mb-1 inline-flex items-center gap-1">
-                        <Calendar className="w-3 h-3" />
-                        Date
-                      </p>
-                      <p className="text-sm font-semibold text-slate-200">{order.date}</p>
-                      <p className="text-[10px] text-slate-600 font-mono mt-0.5">{order.id}</p>
-                    </div>
-
-                    <div className="col-span-12 md:col-span-5">
-                      <p className="text-sm font-bold text-slate-500 mb-1">
-                        Item
-                      </p>
-                      <p className="text-sm font-semibold text-white line-clamp-1">
-                        {order.itemSummary}
-                      </p>
-                    </div>
-
-                    <div className="col-span-4 md:col-span-2">
-                      <span className="pill-slate">
-                        {order.platform === 'Amazon' ? <Package className="w-3 h-3" /> : <Truck className="w-3 h-3" />}
-                        {order.platform}
+                    <span>
+                      <span className="order-item">{order.itemSummary}</span>
+                      <span className="order-meta">
+                        <span className={`pill ${status.tone}`}>{status.label}</span>
+                        <span>{order.platform}</span>
+                        <span>{readableDate(order.date)}</span>
                       </span>
-                    </div>
-
-                    <div className="col-span-4 md:col-span-1 text-right md:text-left">
-                      <p className="text-base font-display font-extrabold text-emerald-800">₹{order.total}</p>
-                    </div>
-
-                    <div className="col-span-3 md:col-span-1">
-                      <span className={statusMeta.pill}>
-                        {order.status === 'delivered' && <Check className="w-3 h-3" />}
-                        {statusMeta.label}
-                      </span>
-                    </div>
-
-                    <div className="col-span-1 flex justify-end">
-                      <ChevronRight
-                        className={`w-4 h-4 text-slate-500 transition-transform ${
-                          isOpen ? 'rotate-90 text-amber-300' : ''
-                        }`}
-                      />
-                    </div>
+                    </span>
+                    <span className="order-total">₹{order.total.toLocaleString('en-IN')}</span>
+                    <ChevronDown aria-hidden />
                   </button>
-
                   {isOpen && (
-                    <div className="px-5 pb-5 pt-1 border-t border-white/5 animate-fade-in">
-                      <p className="text-sm font-bold text-slate-500 mb-3 mt-4 inline-flex items-center gap-1.5">
-                        <ShieldCheck className="w-3 h-3" />
-                        Recorded progress
-                      </p>
-                      <div className="space-y-2">
-                        {(order.steps ?? []).map((step, i) => (
-                          <div
-                            key={i}
-                            className="flex items-center gap-3 px-3 py-2 rounded-xl bg-emerald-500/[0.04] border border-emerald-500/20"
-                          >
-                            <div className="w-7 h-7 rounded-lg bg-emerald-500/15 border border-emerald-500/40 flex items-center justify-center">
-                              <Check className="w-3.5 h-3.5 text-emerald-300" strokeWidth={3} />
-                            </div>
-                            <span className="text-sm text-emerald-200 font-semibold">{step.message || step.step}</span>
-                          </div>
-                        ))}
-                        {!order.steps?.length && (
-                          <p className="text-sm text-slate-500">Detailed progress was not recorded for this entry.</p>
-                        )}
-                      </div>
+                    <div id={`order-${order.id}`} className="order-detail animate-fade-in">
+                      <h3>What the agents did</h3>
+                      {order.steps?.length ? (
+                        <ul>
+                          {order.steps.map((step, i) => (
+                            <li key={i}><Check aria-hidden strokeWidth={3} /> {step.message || step.step}</li>
+                          ))}
+                        </ul>
+                      ) : (
+                        <p>The steps were not saved for this order.</p>
+                      )}
+                      <p>Order number {order.id}</p>
                     </div>
                   )}
-                </article>
+                </li>
               )
             })}
-          </div>
-        )}
-      </div>
+          </ul>
+        </>
+      )}
     </main>
   )
 }

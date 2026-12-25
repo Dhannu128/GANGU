@@ -121,7 +121,9 @@ export default function VoiceInput({ onTranscription }: VoiceInputProps) {
   }
 
   const disabled = !isSupported || isProcessing
-  const languageHint = settings.language === 'en' ? 'English' : 'हिंदी, English or Hinglish'
+  const languageHint = settings.language === 'en'
+    ? 'Say your list in English'
+    : <><span lang="hi">हिंदी</span>, English or Hinglish</>
 
   return (
     <div className="voice-block">
@@ -140,7 +142,7 @@ export default function VoiceInput({ onTranscription }: VoiceInputProps) {
         {isListening ? (
           <>
             <p className="voice-status-title">
-              सुन रहा हूँ, listening
+              <span><span lang="hi">सुन रहा हूँ</span>, listening</span>
               <span className="voice-wave" aria-hidden><i /><i /><i /><i /></span>
             </p>
             <p className="voice-status-hint">Tap the button again when you finish.</p>
@@ -148,11 +150,11 @@ export default function VoiceInput({ onTranscription }: VoiceInputProps) {
         ) : isProcessing ? (
           <>
             <p className="voice-status-title">Working on your list</p>
-            <p className="voice-status-hint">You can follow each agent in the pipeline.</p>
+            <p className="voice-status-hint">You can watch each agent under Request progress.</p>
           </>
         ) : isSupported ? (
           <>
-            <p className="voice-status-title">Tap and speak your list</p>
+            <p className="voice-status-title">Tap and speak</p>
             <p className="voice-status-hint">{languageHint}</p>
           </>
         ) : (

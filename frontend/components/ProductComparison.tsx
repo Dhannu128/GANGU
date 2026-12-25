@@ -1,6 +1,7 @@
 'use client'
 
 import { useGANGUStore } from '@/lib/store'
+import AgentFace from '@/components/agents/AgentFace'
 import { Star, Clock, PackageCheck } from 'lucide-react'
 
 interface ProductComparisonProps {
@@ -23,8 +24,8 @@ export default function ProductComparison({ onSelectProduct }: ProductComparison
   return (
     <section className="options animate-rise" aria-labelledby="options-title">
       <header className="options-head">
-        <h2 id="options-title">{count === 1 ? 'One option to review' : `${count} options to review`}</h2>
-        <p>Pick one to see the full details. Nothing is ordered until you confirm.</p>
+        <h2 id="options-title">{count === 1 ? 'One option for you' : `${count} options for you`}</h2>
+        <p>Tap Review to see the full details. Nothing is ordered until you say yes.</p>
       </header>
 
       <ol className="options-list">
@@ -33,7 +34,7 @@ export default function ProductComparison({ onSelectProduct }: ProductComparison
           const source = sourceOf(product.source)
           return (
             <li key={`${product.platform}-${product.name}-${index}`} className={suggested ? 'is-suggested' : ''}>
-              {suggested && <p className="options-stamp">GANGU suggests</p>}
+              {suggested && <p className="options-stamp"><AgentFace agent="decide" /> GANGU suggests this one</p>}
               <div className="option-row">
                 <div className="option-thumb" aria-hidden>
                   {product.image ? (

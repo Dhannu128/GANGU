@@ -1,6 +1,7 @@
 'use client'
 
-import { CheckCircle2, FlaskConical, RotateCcw } from 'lucide-react'
+import { Check, RotateCcw } from 'lucide-react'
+import AgentFace from '@/components/agents/AgentFace'
 import { useGANGUStore } from '@/lib/store'
 import { useDialog } from '@/lib/useDialog'
 
@@ -12,11 +13,12 @@ export default function SuccessScreen({ onNewOrder }: { onNewOrder: () => void }
 
   return (
     <div className="dialog-overlay">
-      <div ref={dialogRef} className="dialog result-dialog animate-rise" role="dialog" aria-modal="true" aria-labelledby="result-heading">
-        <span className={`result-badge ${orderSimulated ? 'is-test' : 'is-done'}`} aria-hidden>
-          {orderSimulated ? <FlaskConical /> : <CheckCircle2 />}
-        </span>
-        <h2 id="result-heading">{orderSimulated ? 'Safe test finished' : 'Order placed'}</h2>
+      <div ref={dialogRef} className="dialog is-result animate-rise" role="dialog" aria-modal="true" aria-labelledby="result-heading">
+        <div className="result-face">
+          <AgentFace agent={orderSimulated ? 'decide' : 'notify'} />
+          {!orderSimulated && <span className="agent-tick" aria-hidden><Check strokeWidth={4} /></span>}
+        </div>
+        <h2 id="result-heading">{orderSimulated ? 'Safe test finished' : 'Ho gaya! Order placed'}</h2>
         <p className="dialog-lede">
           {orderSimulated
             ? 'GANGU ran the confirmation with estimated data. No real order was placed and you were not charged.'
@@ -36,7 +38,7 @@ export default function SuccessScreen({ onNewOrder }: { onNewOrder: () => void }
 
         <div className="dialog-actions">
           <button onClick={onNewOrder} className="btn-primary btn-large" data-autofocus>
-            <RotateCcw aria-hidden /> Start a new list
+            <RotateCcw aria-hidden /> Make a new request
           </button>
         </div>
       </div>

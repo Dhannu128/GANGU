@@ -1,29 +1,33 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import {
-  Check, Loader, X, AlertTriangle, Brain, ListChecks, Search, Scale, BadgeCheck, ShoppingBag, Bell,
-} from 'lucide-react'
+import { Check, Loader, X } from 'lucide-react'
+import AgentFace, { type AgentFaceState } from '@/components/agents/AgentFace'
+import { AGENTS } from '@/lib/agents'
 import { useGANGUStore } from '@/lib/store'
 import { cancelProcessing } from '@/lib/api'
 
-// One entry per backend agent, in pipeline order. `name` is the agent,
-// `job` says in plain words what it does for the person.
-const AGENTS = [
-  { key: 'intent_extraction', name: 'Intent agent', job: 'Understands what you asked for', icon: Brain },
-  { key: 'task_planning', name: 'Planner agent', job: 'Breaks the request into items to find', icon: ListChecks },
-  { key: 'search', name: 'Search agent', job: 'Looks for each item in connected stores', icon: Search },
-  { key: 'comparison', name: 'Comparison agent', job: 'Compares price, delivery and stock', icon: Scale },
-  { key: 'decision', name: 'Decision agent', job: 'Picks a suggestion and explains why', icon: BadgeCheck },
-  { key: 'purchase', name: 'Purchase agent', job: 'Places the order after you confirm', icon: ShoppingBag },
-  { key: 'notification', name: 'Notification agent', job: 'Sends you the confirmation', icon: Bell },
-] as const
+// 'turn' means the agents have finished and the person has to decide.
+type AgentState = 'pending' | 'processing' | 'complete' | 'error' | 'turn'
 
-type AgentState = 'pending' | 'processing' | 'complete' | 'error'
+const STATE_LABEL: Record<AgentState, string> = {
+  pending: 'Waiting',
+  processing: 'Working',
+  complete: 'Done',
+  error: 'Stopped',
+  turn: 'Your turn',
+}
+
+const FACE: Record<AgentState, AgentFaceState> = {
+  pending: 'waiting',
+  processing: 'working',
+  complete: 'done',
+  error: 'idle',
+  turn: 'idle',
+}
 
 interface AgentPipelineProps {
   request?: string
-  children?: React.ReactNode
 }
 
 function useElapsed(running: boolean) {
@@ -40,7 +44,7 @@ function useElapsed(running: boolean) {
   return seconds
 }
 
-export default function AgentTimeline({ request, children }: AgentPipelineProps) {
+export default function AgentTimeline({ request }: AgentPipelineProps) {
   const {
     agentSteps,
     sessionId,
@@ -49,6 +53,9 @@ export default function AgentTimeline({ request, children }: AgentPipelineProps)
     setCancelling,
     setCancelled,
     abortController,
+    comparison,
+    orderPlaced,
+    orderSimulated,
     pushToast,
   } = useGANGUStore()
   const [cancelError, setCancelError] = useState('')
@@ -71,9 +78,20 @@ export default function AgentTimeline({ request, children }: AgentPipelineProps)
     }
   }
 
-  const stateOf = (key: string): AgentState =>
-    (agentSteps.find((s) => s.step === key)?.status as AgentState | undefined) ?? 'pending'
-  const completed = AGENTS.filter((a) => stateOf(a.key) === 'complete').length
+  const awaitingYes = !isProcessing && !orderPlaced && Boolean(comparison?.products?.length)
+  const stateOf = (step: string): AgentState => {
+    const reported = agentSteps.find((s) => s.step === step)?.status
+    if (step === 'purchase' && orderPlaced) return 'complete'
+    if (step === 'purchase' && awaitingYes && reported !== 'error') return 'turn'
+    return reported ?? 'pending'
+  }
+  const jobOf = (step: string, state: AgentState, job: string) => {
+    if (step === 'purchase' && state === 'turn') return 'Needs your yes to order'
+    if (step === 'purchase' && orderPlaced) return orderSimulated ? 'Safe test, nothing was bought' : 'Order placed'
+    return (state !== 'pending' && agentSteps.find((s) => s.step === step)?.message) || job
+  }
+
+  const completed = AGENTS.filter((a) => stateOf(a.step) === 'complete').length
   const hasError = agentSteps.some((s) => s.status === 'error')
   const started = agentSteps.length > 0 || isProcessing
   const working = isProcessing && !hasError && !isCancelling
@@ -83,61 +101,57 @@ export default function AgentTimeline({ request, children }: AgentPipelineProps)
   const status = isCancelling
     ? { text: 'Stopping', tone: 'stop' }
     : hasError
-      ? { text: 'Needs attention', tone: 'stop' }
+      ? { text: 'Needs a look', tone: 'stop' }
       : working
         ? { text: 'Working', tone: 'busy' }
-        : started
-          ? { text: 'Ready for review', tone: 'done' }
-          : { text: 'Idle', tone: 'idle' }
+        : awaitingYes
+          ? { text: 'Your turn', tone: 'turn' }
+          : started
+            ? { text: 'Finished', tone: 'done' }
+            : { text: 'Idle', tone: 'idle' }
 
   return (
-    <section className="pipeline" aria-labelledby="pipeline-title">
+    <section className="surface-card pipeline" aria-labelledby="pipeline-title">
       <header className="pipeline-head">
-        <div>
-          <h2 id="pipeline-title">Agent pipeline</h2>
-          <p>{started ? `${completed} of ${AGENTS.length} agents done${working && elapsed > 0 ? `, ${elapsed}s` : ''}` : `${AGENTS.length} agents ready for your request`}</p>
-        </div>
-        <span className={`pipeline-status is-${status.tone}`} role="status">
-          {status.tone === 'busy' && <span className="pipeline-pulse" aria-hidden />}
-          {status.text}
-        </span>
+        <h2 id="pipeline-title">Request progress</h2>
+        <span className={`pipeline-status is-${status.tone}`} role="status">{status.text}</span>
       </header>
 
-      <div className="pipeline-progress" role="progressbar" aria-label="Pipeline progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
-        <span style={{ width: `${progress}%` }} />
-      </div>
-
-      {request && (
-        <div className="pipeline-request">
-          <span>Your request</span>
-          <p>&ldquo;{request}&rdquo;</p>
-        </div>
+      {started ? (
+        <>
+          {request && <p className="pipeline-request">&ldquo;{request}&rdquo;</p>}
+          <p className="pipeline-count">
+            <span>{completed} of {AGENTS.length} agents done</span>
+            {working && elapsed > 0 && <span>{elapsed} seconds</span>}
+          </p>
+          <div className="pipeline-progress" role="progressbar" aria-label="Agents finished" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress}>
+            <span style={{ width: `${progress}%` }} />
+          </div>
+        </>
+      ) : (
+        <p className="pipeline-intro">Seven agents are ready. They start when you ask for something.</p>
       )}
 
       <ol className="pipeline-steps">
         {AGENTS.map((agent) => {
-          const step = agentSteps.find((s) => s.step === agent.key)
-          const state = stateOf(agent.key)
-          const Icon = agent.icon
+          const state = stateOf(agent.step)
+          const platforms = agent.step === 'search' && state === 'complete'
+            ? agentSteps.find((s) => s.step === 'search')?.data?.platforms
+            : undefined
           return (
-            <li key={agent.key} className={`is-${state}`}>
-              <span className="pipeline-node" aria-hidden>
-                {state === 'complete' ? <Check strokeWidth={3} /> : state === 'processing' ? <Loader className="animate-spin" /> : state === 'error' ? <AlertTriangle /> : <Icon />}
+            <li key={agent.id} className={`is-${state}`} aria-current={state === 'processing' || state === 'turn' ? 'step' : undefined}>
+              <span className="pipeline-face">
+                <AgentFace agent={agent.id} state={started ? FACE[state] : 'idle'} />
+                {state === 'complete' && <span className="agent-tick" aria-hidden><Check strokeWidth={4} /></span>}
               </span>
               <div className="pipeline-body">
-                <p className="pipeline-name">
-                  {agent.name}
-                  <span className="pipeline-state">
-                    {state === 'complete' ? 'Done' : state === 'processing' ? 'Working' : state === 'error' ? 'Failed' : 'Waiting'}
-                  </span>
-                </p>
-                <p className="pipeline-job">{state !== 'pending' && step?.message ? step.message : agent.job}</p>
-                {agent.key === 'search' && state === 'complete' && step?.data?.platforms && (
-                  <p className="pipeline-stores">
-                    {step.data.platforms.map((platform: string) => <span key={platform}>{platform}</span>)}
-                  </p>
+                <p className="pipeline-name">{agent.name}<span className="sr-only"> agent</span></p>
+                <p className="pipeline-job">{jobOf(agent.step, state, agent.job)}</p>
+                {platforms && platforms.length > 0 && (
+                  <p className="pipeline-stores">{platforms.map((platform) => <span key={platform}>{platform}</span>)}</p>
                 )}
               </div>
+              {started && <span className="pipeline-state">{STATE_LABEL[state]}</span>}
             </li>
           )
         })}
@@ -149,11 +163,9 @@ export default function AgentTimeline({ request, children }: AgentPipelineProps)
         </button>
       )}
       {isCancelling && (
-        <p className="pipeline-note is-stop" role="status"><Loader className="animate-spin" aria-hidden /> Stopping the request…</p>
+        <p className="pipeline-note" role="status"><Loader className="animate-spin" aria-hidden /> Stopping the request…</p>
       )}
       {cancelError && <p className="pipeline-note">{cancelError}</p>}
-
-      {children}
     </section>
   )
 }

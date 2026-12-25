@@ -10,9 +10,6 @@ import {
   Volume2,
   Eye,
   ShieldCheck,
-  Save,
-  RotateCcw,
-  Check,
 } from 'lucide-react'
 
 export default function SettingsPage() {
@@ -36,27 +33,28 @@ export default function SettingsPage() {
     pushToast({
       variant: 'success',
       title: 'Settings saved',
-      description: 'Your preferences were saved in this browser.',
+      description: 'They are saved on this device.',
     })
   }
 
   const handleDiscard = () => {
     setDraft(settings)
     setDraftName(user?.name ?? '')
-    pushToast({ variant: 'info', title: 'Changes discarded' })
+    pushToast({ variant: 'info', title: 'Changes undone' })
   }
 
   return (
-    <main className="account-page is-narrow pb-32">
-      <div>
-        <header className="account-head">
+    <main className={`account-page is-narrow${isDirty ? ' has-savebar' : ''}`}>
+      <header className="account-head">
+        <div>
           <h1>Settings</h1>
-          <p className="text-slate-400">Adjust this browser for the way you use GANGU.</p>
-        </header>
+          <p>Make GANGU comfortable for you. These choices are saved on this device.</p>
+        </div>
+      </header>
 
-        <div className="space-y-5">
-          <Section icon={Globe2} title="Preferred language" subtitle="The greeting and confirmations adapt.">
-            <div className="grid grid-cols-3 gap-2">
+      <div>
+          <Section icon={Globe2} title="Language" subtitle="For the greeting and for listening to you.">
+            <div className="choice-row">
               {(
                 [
                   { v: 'hi', label: 'हिंदी' },
@@ -74,18 +72,20 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          <Section icon={MapPin} title="Default delivery address" subtitle="Required before you confirm an option.">
+          <Section icon={MapPin} title="Delivery address" subtitle="GANGU needs this before you can order.">
             <input
               type="text"
               value={draft.address}
               onChange={(e) => patch({ address: e.target.value })}
-              placeholder="House, street, city and postcode"
+              placeholder="House, street, city and PIN code"
+              aria-label="Delivery address"
+              autoComplete="street-address"
               className="input-base"
             />
           </Section>
 
-          <Section icon={Wallet} title="Payment preference" subtitle="Saved as a preference; the provider checkout controls available payment methods.">
-            <div className="grid grid-cols-3 gap-2">
+          <Section icon={Wallet} title="How you like to pay" subtitle="The store decides which ways to pay it can offer.">
+            <div className="choice-row">
               {(
                 [
                   { v: 'upi', label: 'UPI' },
@@ -103,8 +103,8 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          <Section icon={Volume2} title="Voice speed" subtitle="How fast GANGU should reply when speaking.">
-            <div className="grid grid-cols-3 gap-2">
+          <Section icon={Volume2} title="Voice speed" subtitle="How fast GANGU should speak to you.">
+            <div className="choice-row">
               {(['slow', 'normal', 'fast'] as const).map((v) => (
                 <Choice
                   key={v}
@@ -116,8 +116,8 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          <Section icon={Eye} title="Accessibility" subtitle="Make text and contrast easier on the eyes.">
-            <div className="space-y-2">
+          <Section icon={Eye} title="Easier to read" subtitle="Try these if the screen is hard to see.">
+            <div>
               <Toggle
                 label="Larger text"
                 value={draft.largerText}
@@ -131,17 +131,16 @@ export default function SettingsPage() {
             </div>
           </Section>
 
-          <Section icon={ShieldCheck} title="Data & privacy" subtitle="Lists, contacts, order summaries and preferences on these screens are currently stored in this browser.">
-            <p className="text-sm text-slate-500 leading-relaxed">
-              Account export and account deletion are not available in this version. Contact support
-              before using GANGU with personal or payment-sensitive information.
+          <Section icon={ShieldCheck} title="Your data" subtitle="Your lists, family contacts, orders and settings are kept on this device.">
+            <p>
+              You can&apos;t download or delete your account from here yet. Please don&apos;t enter card or bank details in GANGU.
             </p>
           </Section>
 
           {user && (
-            <Section icon={SettingsIcon} title="Account" subtitle="Your basic details.">
-              <div className="space-y-3">
-                <div>
+            <Section icon={SettingsIcon} title="Your details" subtitle="The name GANGU greets you with.">
+              <div>
+                <div className="field">
                   <label htmlFor="settings-name" className="field-label">
                     Name
                   </label>
@@ -157,37 +156,19 @@ export default function SettingsPage() {
               </div>
             </Section>
           )}
-        </div>
       </div>
 
-      {/* Sticky save bar */}
-      <div
-        className={`fixed bottom-20 lg:bottom-4 inset-x-0 z-40 px-4 transition-all duration-300 ${
-          isDirty ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-6 pointer-events-none'
-        }`}
-      >
-        <div className="max-w-3xl mx-auto glass-strong rounded-2xl shadow-card border border-amber-500/30 px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4 animate-rise">
-          <div className="flex items-center gap-3 min-w-0">
-            <span className="w-9 h-9 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center flex-shrink-0">
-              <Check className="w-4 h-4 text-amber-300" />
+      {isDirty && (
+        <div className="savebar">
+          <div className="animate-rise" role="region" aria-label="Unsaved changes">
+            <p>Save your changes?</p>
+            <span>
+              <button type="button" onClick={handleDiscard} className="btn-secondary">Undo</button>
+              <button type="button" onClick={handleSave} className="btn-primary">Save</button>
             </span>
-            <div className="min-w-0">
-              <p className="text-sm font-semibold text-white">Unsaved changes</p>
-              <p className="text-xs text-slate-400 truncate">Tap save to keep them in this browser.</p>
-            </div>
-          </div>
-          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-shrink-0">
-            <button onClick={handleDiscard} className="btn-secondary text-sm px-3 sm:px-5">
-              <RotateCcw className="w-4 h-4" />
-              Discard
-            </button>
-            <button onClick={handleSave} className="btn-primary text-sm px-3 sm:px-5">
-              <Save className="w-4 h-4" />
-              Save changes
-            </button>
           </div>
         </div>
-      </div>
+      )}
     </main>
   )
 }
@@ -204,16 +185,14 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <article className="surface-card p-6">
-      <div className="flex items-start gap-3 mb-5">
-        <span className="section-icon" aria-hidden><Icon className="w-5 h-5" /></span>
-        <div>
-          <h2 className="section-title">{title}</h2>
-          {subtitle && <p className="section-subtitle">{subtitle}</p>}
-        </div>
+    <section className="surface-card panel settings-group">
+      <span className="section-icon" aria-hidden><Icon /></span>
+      <div>
+        <h2 className="section-title">{title}</h2>
+        {subtitle && <p className="section-subtitle">{subtitle}</p>}
       </div>
-      {children}
-    </article>
+      <div className="group-body">{children}</div>
+    </section>
   )
 }
 
@@ -237,6 +216,7 @@ function Toggle({
   return (
     <button type="button" onClick={() => onChange(!value)} aria-pressed={value} className="toggle-row">
       <span>{label}</span>
+      <span className="toggle-end" aria-hidden>{value ? 'On' : 'Off'}</span>
       <span className="toggle-track" aria-hidden><span /></span>
     </button>
   )
@@ -244,9 +224,9 @@ function Toggle({
 
 function Field({ label, value }: { label: string; value: string }) {
   return (
-    <div className="flex items-center justify-between gap-4 px-3 py-2.5 rounded-xl bg-white/[0.03] border border-white/10">
-      <span className="text-sm font-bold text-slate-500">{label}</span>
-      <span className="text-sm font-semibold text-slate-200">{value}</span>
+    <div className="field">
+      <span className="field-label">{label}</span>
+      <span>{value || 'Not added'}</span>
     </div>
   )
 }

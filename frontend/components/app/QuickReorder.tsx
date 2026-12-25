@@ -22,7 +22,7 @@ export default function QuickReorder({ onPick }: QuickReorderProps) {
   if (top.length === 0) return null
 
   return (
-    <section className="reorder" aria-labelledby="reorder-title">
+    <section className="surface-card reorder" aria-labelledby="reorder-title">
       <h2 id="reorder-title">You often order</h2>
       <ul>
         {top.map(([item]) => (

@@ -31,19 +31,18 @@ export default function Greeting({ onReorder }: GreetingProps) {
     ? Math.max(0, Math.floor((new Date().getTime() - new Date(lastOrder.date).getTime()) / 86400000))
     : null, [lastOrder])
 
-  const salutation = lang === 'en'
-    ? `${EN_GREETINGS(hour)}, ${firstName}`
-    : lang === 'hi'
-      ? `${HINDI_GREETINGS(hour)}, ${firstName} जी`
-      : `${HINDI_GREETINGS(hour)}, ${firstName}`
-
-  const question = lang === 'hi' ? 'आज क्या चाहिए?' : 'What do you need today?'
+  const hindiGreeting = lang !== 'en'
+  const greeting = hindiGreeting ? HINDI_GREETINGS(hour) : EN_GREETINGS(hour)
 
   return (
     <header className="workspace-greeting">
       <h1>
-        <span>{salutation}</span>
-        <span className="workspace-question">{question}</span>
+        <span lang={hindiGreeting ? 'hi' : undefined}>{greeting}</span>, {firstName}
+        {lang === 'hi' && <span lang="hi"> जी</span>}{'\u00a0'}
+        <span className="workspace-dot" aria-hidden>·</span>{' '}
+        {lang === 'hi'
+          ? <span className="workspace-question" lang="hi">आज क्या चाहिए?</span>
+          : <span className="workspace-question">What do you need?</span>}
       </h1>
       {lastOrder && (
         <p className="workspace-last-order">
