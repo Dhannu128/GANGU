@@ -17,6 +17,19 @@ Speak or type naturally in **Hindi, English, or Hinglish**. GANGU turns a househ
 
 ---
 
+## Swiggy Builders Club approval
+
+> [!IMPORTANT]
+> **GANGU's application to the Swiggy Builders Club has been approved by Swiggy.** The project includes a Swiggy Instamart MCP client, OAuth 2.1/PKCE preparation, a production callback endpoint, and dual-platform search orchestration.
+
+<p align="center">
+  <img src="docs/assets/swiggy-builders-club-approval.png" alt="Swiggy Builders Club approval notice for GANGU" width="900" />
+</p>
+
+<p align="center"><sub>Privacy-safe excerpt of the approval notice. Private contact details and onboarding links have been omitted.</sub></p>
+
+The approval is an external validation milestone for GANGU. The repository contains the Swiggy authorization flow, authenticated MCP client structure, single-use OAuth state, callback exchange, and encrypted token-storage option required for a secure provider connection.
+
 ## Swiggy Instamart connection
 
 GANGU connects to Swiggy's official Instamart MCP server (`https://mcp.swiggy.com/im`) with each person's own Swiggy account.
@@ -76,7 +89,7 @@ GANGU provides a voice-first layer that converts the request into transparent st
 | Six-agent grocery workflow | **Implemented** | LangGraph with rule-based fallbacks |
 | LangSmith observability | **Verified** | Captured GANGU traces show every LangGraph stage and its latency |
 | Zepto Cafe MCP | **Working** | MCP search client with a catalog fallback for supported products |
-| Swiggy Instamart MCP | **Built, awaiting Swiggy approval** | Official MCP server, OAuth/PKCE, search, cart, bill and guarded checkout; the live site needs its redirect URL approved |
+| Swiggy Instamart MCP | **Implemented + approved project** | Parallel MCP search client, OAuth/PKCE flow, and production callback; Builders Club application approved |
 | Real purchases | **Disabled** | Requires verified live data plus two explicit server-side switches |
 | Lists, family, and settings persistence | **Browser-local** | Server-side persistence is planned |
 
@@ -346,6 +359,7 @@ The repository currently includes focused tests for quote isolation/consumption,
 - [x] Firebase authentication
 - [x] LangGraph multi-agent workflow
 - [x] Explicit quote and confirmation boundary
+- [x] Swiggy Builders Club approval
 - [x] Swiggy Instamart OAuth, search, cart, bill and guarded checkout
 - [ ] Swiggy approval of the production redirect URL
 - [ ] Add durable multi-worker production state

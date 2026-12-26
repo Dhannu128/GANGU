@@ -38,7 +38,7 @@ const STATUS = [
   { icon: LockKeyhole, title: 'Secure sign-in', copy: 'Use Google or a one-time code on your Indian mobile number.', state: 'Working now', tone: 'ok' },
   { icon: ShieldCheck, title: 'Review before ordering', copy: 'Item, price, address and payment are shown together before you say yes.', state: 'Working now', tone: 'ok' },
   { icon: ListChecks, title: 'Lists, family and preferences', copy: 'Saved in this browser for now. Syncing across devices is planned.', state: 'This device only', tone: 'local' },
-  { icon: ShoppingBasket, title: 'Swiggy Instamart', copy: 'The connection is built. It opens here once Swiggy approves this website, so you cannot order from Swiggy yet.', state: 'Waiting for Swiggy', tone: 'pending' },
+  { icon: ShoppingBasket, title: 'Swiggy Instamart', copy: 'Swiggy has approved GANGU. The connection is being set up, so you cannot order from Swiggy yet.', state: 'Being connected', tone: 'pending' },
 ] as const
 
 const FAQS = [
@@ -47,7 +47,7 @@ const FAQS = [
   ['Which languages can I use?', 'Hindi, English or a mix of both. How well speech is recognised depends on your browser and microphone.'],
   ['Can I use it without speaking?', 'Yes. Typing always works, including when the microphone is blocked or the browser has no voice support.'],
   ['How does sign-in work?', 'With Google or a one-time code sent to an Indian mobile number. GANGU will never ask you for that code by phone or chat.'],
-  ['Is Swiggy connected?', 'Not yet. The connection is built and waiting for Swiggy to approve this website. GANGU will say clearly when Swiggy is live.'],
+  ['Is Swiggy connected?', 'Not yet. Approval has come through and the connection is being set up. GANGU will say clearly when Swiggy checkout is live.'],
 ] as const
 
 export default function Home() {
