@@ -310,6 +310,8 @@ def test_refusal_reason_is_read_from_swiggys_answer():
     body = b'{"error": "invalid_token", "error_description": "Invalid JWT signature"}'
     assert sw._refusal_reason(body) == "Invalid JWT signature"
     assert sw._refusal_reason(b"<html>") == ""
+    stream = b'event: message\ndata: {"error": {"code": -32003, "message": "Forbidden"}}\n\n'
+    assert sw._refusal_reason(stream) == "Forbidden"
 
 
 def test_busy_reads_are_retried_and_then_reported(api, mock):

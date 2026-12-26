@@ -130,17 +130,22 @@ class SwiggyMCPClient:
         raise AssertionError("unreachable")
 
     async def _call(self, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        failure: dict[str, Any] = {"status": None, "retry_after": None, "reason": ""}
+        failure: dict[str, Any] = {"status": None, "retry_after": None, "reason": "", "seen": ""}
+        steps: list[str] = []
 
         async def note_failure(response: Any) -> None:
+            steps.append(f"{_rpc_method(response.request)} {response.status_code}")
             # Servers answer 405 to the optional GET stream; that is not a failure.
             if response.request.method == "POST" and response.status_code >= 400:
                 failure["status"] = response.status_code
                 failure["retry_after"] = _seconds(response.headers.get("retry-after"))
                 failure["reason"] = _refusal_reason(await response.aread())
+                failure["seen"] = " ".join(
+                    f"[{response.headers.get('content-type', 'no type')}] {response.text}".split()
+                )[:400]
 
         http_client = create_mcp_http_client(
-            headers={"Authorization": f"Bearer {self._access_token}"}
+            headers={"Authorization": f"Bearer {self._access_token}", "User-Agent": "GANGU/1.0"}
         )
         http_client.event_hooks["response"].append(note_failure)
         try:
@@ -155,18 +160,28 @@ class SwiggyMCPClient:
         except Exception as exc:
             # Never log the token, only what Swiggy said about it.
             logger.warning(
-                "Swiggy %s failed: HTTP %s, reason: %s, error: %s",
-                tool, failure["status"], failure["reason"] or "none given",
+                "Swiggy %s failed. Steps: %s. Swiggy sent: %s. Error: %s",
+                tool, ", ".join(steps) or "none", failure["seen"] or "nothing",
                 "; ".join(f"{type(leaf).__name__}: {leaf}" for leaf in _leaf_errors(exc))[:300],
             )
             raise _transport_error(failure, exc) from exc
         return _unwrap(result)
 
 
+def _rpc_method(request: Any) -> str:
+    """The MCP step a request was for, such as initialize or tools/call."""
+    try:
+        return str(json.loads(request.content)["method"])
+    except Exception:  # only used for logging, so it must never break a call
+        return str(request.method)
+
+
 def _refusal_reason(body: bytes) -> str:
     """Swiggy's own explanation from an HTTP error body, if it sent one."""
+    # An MCP server may send its JSON inside a one-message event stream.
+    lines = [line[5:] for line in body.splitlines() if line.startswith(b"data:")]
     try:
-        payload = json.loads(body)
+        payload = json.loads(b"".join(lines) or body)
     except ValueError:
         return ""
     if not isinstance(payload, dict):

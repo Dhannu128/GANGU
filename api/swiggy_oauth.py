@@ -8,6 +8,7 @@ import asyncio
 import base64
 import hashlib
 import json
+import logging
 import os
 import secrets
 import threading
@@ -22,10 +23,15 @@ from cryptography.fernet import Fernet, InvalidToken
 from pymongo import MongoClient
 
 
+logger = logging.getLogger("uvicorn.error")
+
 AUTHORIZATION_URL = os.getenv("SWIGGY_AUTHORIZATION_URL", "https://mcp.swiggy.com/auth/authorize")
 TOKEN_URL = os.getenv("SWIGGY_TOKEN_URL", "https://mcp.swiggy.com/auth/token")
 REGISTRATION_URL = os.getenv("SWIGGY_REGISTRATION_URL", "https://mcp.swiggy.com/auth/register")
 LOGOUT_URL = os.getenv("SWIGGY_LOGOUT_URL", "https://mcp.swiggy.com/auth/logout")
+
+# Every scope Swiggy documents. It answers 403 when the granted scope is too narrow.
+SCOPES = "mcp:tools mcp:resources mcp:prompts"
 
 # Swiggy documents a 5-day access token; used only if expires_in is missing.
 DEFAULT_TOKEN_SECONDS = 5 * 24 * 60 * 60
@@ -244,7 +250,7 @@ async def _client_id(callback: str) -> str:
                     "grant_types": ["authorization_code", "refresh_token"],
                     "response_types": ["code"],
                     "token_endpoint_auth_method": "none",
-                    "scope": "mcp:tools",
+                    "scope": SCOPES,
                 },
             )
             response.raise_for_status()
@@ -269,7 +275,7 @@ async def create_authorization_url(user_id: str) -> str:
         "code_challenge": challenge,
         "code_challenge_method": "S256",
         "state": state,
-        "scope": "mcp:tools",
+        "scope": SCOPES,
     }
     return f"{AUTHORIZATION_URL}?{urlencode(parameters)}"
 
@@ -306,6 +312,7 @@ async def exchange_callback(code: str, state: str) -> str:
         swiggy_oauth_store.save_token(
             pending.user_id, _with_expiry(token_response, pending.client_id)
         )
+        logger.info("Swiggy connected, scopes granted: %s", token_response.get("scope") or "not stated")
         return pending.user_id
     except (httpx.HTTPError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="Swiggy token exchange failed") from exc
