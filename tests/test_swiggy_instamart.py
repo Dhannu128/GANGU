@@ -155,7 +155,24 @@ def test_no_swiggy_products_without_account_and_address(api, mock, connected):
     result = search(api, f"session_no_address_{connected}")
     assert result["comparison"]["ranked_products"] == []
     assert result["quote_id"] is None
+    assert ("no delivery address" if connected else "not connected") in result["swiggy_notice"]
     assert "search_products" not in mock.calls
+
+
+def test_only_saved_address_is_chosen_automatically(api, monkeypatch):
+    from mcp_servers import mock_swiggy_server
+
+    monkeypatch.setattr(mock_swiggy_server, "ADDRESSES", mock_swiggy_server.ADDRESSES[:1])
+    connect(api, address=None)
+    result = search(api, "session_single_address")
+    assert len(result["comparison"]["ranked_products"]) == 2
+    assert result["swiggy_notice"] is None
+
+
+def test_failed_swiggy_search_is_reported(api, mock):
+    connect(api)
+    mock.fail_next = [503] * 3
+    assert "not answering" in search(api, "session_search_fails")["swiggy_notice"]
 
 
 def test_ranking_model_cannot_change_swiggy_prices(api, monkeypatch):

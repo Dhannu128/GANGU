@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { useGANGUStore } from '@/lib/store'
 import { processUserInput, confirmOrder, submitZeptoOrderOtp, placeSwiggyOrder, cancelProcessing, requestErrorMessage, serverMessage, type SwiggyBill } from '@/lib/api'
@@ -62,6 +63,7 @@ export default function AppHome() {
   const [zeptoOtpType, setZeptoOtpType] = useState<'login' | 'payment' | null>(null)
   const [swiggyBill, setSwiggyBill] = useState<SwiggyBill | null>(null)
   const [paidAmount, setPaidAmount] = useState<number | undefined>()
+  const [swiggyNotice, setSwiggyNotice] = useState('')
   const [requestError, setRequestError] = useState('')
   const [lastRequest, setLastRequest] = useState('')
   const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
@@ -90,6 +92,7 @@ export default function AppHome() {
       return
     }
     setRequestError('')
+    setSwiggyNotice('')
     setLastRequest(message)
     abortRef.current?.abort()
     const controller = new AbortController()
@@ -150,6 +153,7 @@ export default function AppHome() {
         setComparison(normalizedComparison)
         setRecommendation(normalizedRecommendation)
         setQuoteId(result.quote_id || null)
+        setSwiggyNotice(result.swiggy_notice || '')
 
         if (products.length === 0) {
           setRequestError('We could not find an item for that. Say the item and how much, like 2 kg atta.')
@@ -303,6 +307,10 @@ export default function AppHome() {
       )}
       {requestError && (
         <div className="status-notice is-error" role="alert"><AlertCircle aria-hidden /><span>{requestError}</span><button onClick={() => setRequestError('')}>Dismiss</button></div>
+      )}
+
+      {swiggyNotice && (
+        <div className="status-notice is-offline" role="status"><AlertCircle aria-hidden /><span>{swiggyNotice} <Link href="/app/settings" className="text-link">Open Settings</Link></span></div>
       )}
 
       <div className="workspace-grid">

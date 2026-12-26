@@ -24,8 +24,10 @@ export default function SwiggyConnection() {
   const load = useCallback(async () => {
     try {
       const next = await getSwiggyStatus()
-      setStatus(next)
-      setAddresses(next.connected ? await getSwiggyAddresses() : null)
+      const saved = next.connected ? await getSwiggyAddresses() : null
+      // The server chooses the address itself when there is only one.
+      setStatus(next.connected && !next.address ? await getSwiggyStatus() : next)
+      setAddresses(saved)
       setError('')
     } catch (reason) {
       setError(serverMessage(reason))

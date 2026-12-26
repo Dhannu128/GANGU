@@ -320,13 +320,30 @@ async def swiggy_addresses(user: AuthenticatedUser = Depends(get_current_user)):
         addresses = await client.get_addresses()
     except SwiggyError as exc:
         raise _swiggy_http_error(user.uid, exc) from exc
-    return {
-        "addresses": [
-            {"id": str(address["id"]), "label": _address_label(address)}
-            for address in addresses
-            if address.get("id")
-        ]
-    }
+    listed = [
+        {"id": str(address["id"]), "label": _address_label(address)}
+        for address in addresses
+        if address.get("id")
+    ]
+    record = swiggy_oauth.swiggy_oauth_store.token_record(user.uid)
+    if len(listed) == 1 and record and not record.get("gangu_address"):
+        # One saved address leaves nothing to choose.
+        swiggy_oauth.select_address(user.uid, listed[0]["id"], listed[0]["label"])
+    return {"addresses": listed}
+
+
+def _swiggy_notice(record: Optional[Dict[str, Any]], search_results: Dict[str, Any]) -> Optional[str]:
+    """Why this search has no Swiggy results, in words the user can act on."""
+    if not swiggy_oauth.is_configured():
+        return None
+    if not record:
+        return "Swiggy was not searched because it is not connected. Connect it in Settings."
+    if not record.get("gangu_address"):
+        return "Swiggy was not searched because no delivery address is chosen. Choose one in Settings."
+    for failed in search_results.get("failed_platforms") or []:
+        if failed.get("platform") == "Swiggy Instamart":
+            return f"Swiggy Instamart: {failed.get('reason')}"
+    return None
 
 
 @app.post("/api/integrations/swiggy/address")
@@ -726,6 +743,13 @@ async def process_chat(
         except Exception as exc:
             print(f"Swiggy token lookup failed: {type(exc).__name__}")
             swiggy_record = None
+        if swiggy_record and not swiggy_record.get("gangu_address"):
+            try:
+                await swiggy_addresses(user)  # picks the address when there is only one
+                swiggy_record = swiggy_oauth.swiggy_oauth_store.token_record(user.uid)
+            except HTTPException as exc:
+                print(f"Swiggy addresses failed: {exc.detail}")
+                swiggy_record = swiggy_oauth.swiggy_oauth_store.token_record(user.uid)
         swiggy_address = (swiggy_record or {}).get("gangu_address")
         current_swiggy_access.set(
             SwiggyAccess(
@@ -850,6 +874,7 @@ async def process_chat(
             },
             "recommendation": recommendation,
             "ai_response": ai_response,
+            "swiggy_notice": _swiggy_notice(swiggy_record, merged_state.get("search_results") or {}),
             "requires_confirmation": quote is not None,
             "quote_id": quote.quote_id if quote else None,
             "quote_expires_at": datetime.fromtimestamp(quote.expires_at).isoformat() if quote else None,
