@@ -5,11 +5,12 @@ import AgentFace from '@/components/agents/AgentFace'
 import { useGANGUStore } from '@/lib/store'
 import { useDialog } from '@/lib/useDialog'
 
-export default function SuccessScreen({ onNewOrder }: { onNewOrder: () => void }) {
+export default function SuccessScreen({ onNewOrder, amount }: { onNewOrder: () => void; amount?: number }) {
   const { orderId, orderSimulated, comparison, recommendation } = useGANGUStore()
   const dialogRef = useDialog<HTMLDivElement>(onNewOrder)
   if (!orderId) return null
   const product = comparison?.products[recommendation?.selected_index || 0]
+  const total = amount ?? product?.price ?? 0
 
   return (
     <div className="dialog-overlay">
@@ -21,7 +22,9 @@ export default function SuccessScreen({ onNewOrder }: { onNewOrder: () => void }
         <h2 id="result-heading">{orderSimulated ? 'Safe test finished' : 'Done! Your order is placed'}</h2>
         <p className="dialog-lede">
           {orderSimulated
-            ? 'GANGU ran the confirmation with estimated data. No real order was placed and you were not charged.'
+            ? product?.swiggy
+              ? 'This was your Swiggy cart and bill, but ordering is off. No real order was placed and you were not charged.'
+              : 'GANGU ran the confirmation with estimated data. No real order was placed and you were not charged.'
             : `${product?.platform ?? 'The store'} accepted your order.`}
         </p>
 
@@ -31,7 +34,7 @@ export default function SuccessScreen({ onNewOrder }: { onNewOrder: () => void }
             <>
               <div className="bill-item"><dt>Item</dt><dd><strong>{product.name}</strong><span>{product.platform}</span></dd></div>
               {product.delivery_time && <div><dt>Delivery estimate</dt><dd>{product.delivery_time}</dd></div>}
-              <div className="bill-total"><dt>{orderSimulated ? 'Estimated total' : 'Total'}</dt><dd>₹{product.price.toLocaleString('en-IN')}</dd></div>
+              <div className="bill-total"><dt>{orderSimulated && !product.swiggy ? 'Estimated total' : 'Total'}</dt><dd>₹{total.toLocaleString('en-IN')}</dd></div>
             </>
           )}
         </dl>

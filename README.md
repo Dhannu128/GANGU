@@ -17,18 +17,27 @@ Speak or type naturally in **Hindi, English, or Hinglish**. GANGU turns a househ
 
 ---
 
-## Swiggy Builders Club approval
+## Swiggy Instamart connection
 
-> [!IMPORTANT]
-> **GANGU's application to the Swiggy Builders Club has been approved by Swiggy.** The project includes a Swiggy Instamart MCP client, OAuth 2.1/PKCE preparation, a production callback endpoint, and dual-platform search orchestration.
+GANGU connects to Swiggy's official Instamart MCP server (`https://mcp.swiggy.com/im`) with each person's own Swiggy account.
 
-<p align="center">
-  <img src="docs/assets/swiggy-builders-club-approval.png" alt="Swiggy Builders Club approval notice for GANGU" width="900" />
-</p>
+1. **Connect:** OAuth 2.1 with PKCE on Swiggy's own page. GANGU never sees the phone code. Tokens are kept per user, refreshed before they expire and never shared.
+2. **Search:** `get_addresses` and `search_products` for the address the person chose. Only products Swiggy returned are shown.
+3. **Review:** `update_cart` and `get_cart` show Swiggy's real bill with every fee.
+4. **Order:** `checkout` runs once, only after the person accepts that bill, and only when both purchase switches are on. If the bill changes, they are asked again. If Swiggy's answer is lost, GANGU looks in `get_orders` and never sends the order twice.
 
-<p align="center"><sub>Privacy-safe excerpt of the approval notice. Private contact details and onboarding links have been omitted.</sub></p>
+**Status:** this works on `localhost`, which Swiggy allows for development. The deployed site needs Swiggy to approve its redirect URL first.
 
-The approval is an external validation milestone for GANGU. The repository contains the Swiggy authorization flow, authenticated MCP client structure, single-use OAuth state, callback exchange, and encrypted token-storage option required for a secure provider connection.
+### Try it on your computer
+
+```powershell
+python api/main.py            # http://localhost:8000, needs GEMINI_API_KEY in .env
+cd frontend; npm run dev      # http://localhost:3000
+```
+
+Sign in, open **Settings > Swiggy Instamart > Connect Swiggy**, choose your address, then ask for an item. Keep `GANGU_DRY_RUN=true`: you will see live products and the real bill, and nothing is bought. Reviewing an item replaces the contents of your Swiggy cart.
+
+Without a Swiggy account, `python mcp_servers/mock_swiggy_server.py` runs a local stand-in with made-up products, always labelled "Demo data".
 
 ---
 
@@ -67,7 +76,7 @@ GANGU provides a voice-first layer that converts the request into transparent st
 | Six-agent grocery workflow | **Implemented** | LangGraph with rule-based fallbacks |
 | LangSmith observability | **Verified** | Captured GANGU traces show every LangGraph stage and its latency |
 | Zepto Cafe MCP | **Working** | MCP search client with a catalog fallback for supported products |
-| Swiggy Instamart MCP | **Implemented + approved project** | Parallel MCP search client, OAuth/PKCE flow, and production callback; Builders Club application approved |
+| Swiggy Instamart MCP | **Built, awaiting Swiggy approval** | Official MCP server, OAuth/PKCE, search, cart, bill and guarded checkout; the live site needs its redirect URL approved |
 | Real purchases | **Disabled** | Requires verified live data plus two explicit server-side switches |
 | Lists, family, and settings persistence | **Browser-local** | Server-side persistence is planned |
 
@@ -288,6 +297,11 @@ Open `http://localhost:3000`. Firebase providers and the exact local/production 
 | `POST` | `/api/auth/ws-ticket` | Create a short-lived WebSocket ticket |
 | `POST` | `/api/auth/swiggy/start` | Begin Swiggy OAuth with PKCE |
 | `GET` | `/api/auth/callback/swiggy` | Swiggy OAuth redirect endpoint |
+| `GET` | `/api/integrations/swiggy/status` | Whether this user connected Swiggy |
+| `GET` | `/api/integrations/swiggy/addresses` | Saved Swiggy addresses |
+| `POST` | `/api/integrations/swiggy/address` | Choose the delivery address |
+| `POST` | `/api/integrations/swiggy/disconnect` | Forget the Swiggy account |
+| `POST` | `/api/order/swiggy/place` | Place the order for the accepted bill |
 | `POST` | `/api/voice/whisper` | Transcribe recorded audio |
 | `GET` | `/api/session/{session_id}` | Retrieve session state |
 | `GET` | `/api/history` | Retrieve order history |
@@ -332,9 +346,8 @@ The repository currently includes focused tests for quote isolation/consumption,
 - [x] Firebase authentication
 - [x] LangGraph multi-agent workflow
 - [x] Explicit quote and confirmation boundary
-- [x] Swiggy Builders Club approval
-- [x] Production OAuth callback and PKCE preparation
-- [ ] Complete full production validation of authenticated Instamart search, cart, and failure recovery
+- [x] Swiggy Instamart OAuth, search, cart, bill and guarded checkout
+- [ ] Swiggy approval of the production redirect URL
 - [ ] Add durable multi-worker production state
 - [ ] Add server-side household data persistence
 - [ ] Enable real transactions only after provider verification and safety testing

@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from 'react'
 import { useGANGUStore, type Language, type Settings } from '@/lib/store'
+import SwiggyConnection from '@/components/app/SwiggyConnection'
 import {
+  ShoppingBasket,
   Settings as SettingsIcon,
   Globe2,
   MapPin,
@@ -82,6 +84,10 @@ export default function SettingsPage() {
               autoComplete="street-address"
               className="input-base"
             />
+          </Section>
+
+          <Section icon={ShoppingBasket} title="Swiggy Instamart" subtitle="Search live prices with your own Swiggy account.">
+            <SwiggyConnection />
           </Section>
 
           <Section icon={Wallet} title="How you like to pay" subtitle="The store decides which ways to pay it can offer.">

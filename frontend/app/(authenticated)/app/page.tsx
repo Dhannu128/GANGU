@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useGANGUStore } from '@/lib/store'
-import { processUserInput, confirmOrder, submitZeptoOrderOtp, cancelProcessing, requestErrorMessage } from '@/lib/api'
+import { processUserInput, confirmOrder, submitZeptoOrderOtp, placeSwiggyOrder, cancelProcessing, requestErrorMessage, serverMessage, type SwiggyBill } from '@/lib/api'
 import { localDate } from '@/lib/dates'
 import VoiceInput from '@/components/VoiceInput'
 import TextInput from '@/components/TextInput'
@@ -10,6 +10,7 @@ import AgentTimeline from '@/components/AgentTimeline'
 import ProductComparison from '@/components/ProductComparison'
 import OrderConfirmation from '@/components/OrderConfirmation'
 import ZeptoOtpDialog from '@/components/ZeptoOtpDialog'
+import SwiggyBillDialog from '@/components/SwiggyBillDialog'
 import SuccessScreen from '@/components/SuccessScreen'
 import Greeting from '@/components/app/Greeting'
 import EmptyState from '@/components/app/EmptyState'
@@ -59,6 +60,8 @@ export default function AppHome() {
   const [selectedProductIndex, setSelectedProductIndex] = useState(0)
   const [quoteId, setQuoteId] = useState<string | null>(null)
   const [zeptoOtpType, setZeptoOtpType] = useState<'login' | 'payment' | null>(null)
+  const [swiggyBill, setSwiggyBill] = useState<SwiggyBill | null>(null)
+  const [paidAmount, setPaidAmount] = useState<number | undefined>()
   const [requestError, setRequestError] = useState('')
   const [lastRequest, setLastRequest] = useState('')
   const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
@@ -175,7 +178,7 @@ export default function AppHome() {
 
   // Keeps a finished order in Past orders and Today. A safe test buys nothing,
   // so it is not recorded.
-  const finishOrder = (orderId: string, simulated: boolean) => {
+  const finishOrder = (orderId: string, simulated: boolean, amount?: number) => {
     const { comparison, agentSteps: steps } = useGANGUStore.getState()
     const product = comparison?.products[selectedProductIndex]
     if (!simulated && product) {
@@ -184,18 +187,20 @@ export default function AppHome() {
         date: localDate(),
         itemSummary: product.name,
         platform: product.platform,
-        total: product.price,
+        total: amount ?? product.price,
         status: 'in_transit',
         steps,
       })
     }
+    setPaidAmount(amount)
     setOrderPlaced(true, orderId, simulated)
   }
 
   const handleConfirmOrder = async () => {
+    const swiggy = useGANGUStore.getState().comparison?.products[selectedProductIndex]?.swiggy
     try {
       if (!sessionId || !quoteId) return
-      if (!settings.address.trim()) {
+      if (!swiggy && !settings.address.trim()) {
         setRequestError('Add a delivery address in Settings before confirming.')
         return
       }
@@ -204,11 +209,14 @@ export default function AppHome() {
         sessionId,
         quoteId,
         selectedProductIndex,
-        settings.address,
-        settings.paymentMethod,
+        swiggy ? swiggy.address_label : settings.address,
+        swiggy ? 'cod' : settings.paymentMethod,
       )
       if (result.success) {
         finishOrder(result.order_id, result.simulated === true)
+        setShowConfirmation(false)
+      } else if (result.requires_bill_approval) {
+        setSwiggyBill(result.review)
         setShowConfirmation(false)
       } else if (result.requires_otp) {
         setZeptoOtpType(result.otp_type === 'payment' ? 'payment' : 'login')
@@ -216,7 +224,33 @@ export default function AppHome() {
       }
     } catch (error) {
       console.error('Error confirming order:', error)
+      if (swiggy) {
+        // Nothing has been ordered yet at this step, so say what Swiggy said.
+        setShowConfirmation(false)
+        setRequestError(serverMessage(error))
+        return
+      }
       setRequestError('We could not verify the order result. Check your provider order history before trying again.')
+    }
+  }
+
+  const handlePlaceSwiggyOrder = async () => {
+    if (!sessionId || !swiggyBill) return
+    setRequestError('')
+    try {
+      const result = await placeSwiggyOrder(sessionId, swiggyBill.review_id)
+      if (result.requires_bill_approval) {
+        setSwiggyBill(result.review)
+        return
+      }
+      setSwiggyBill(null)
+      finishOrder(result.order_id, result.simulated === true, result.amount)
+    } catch (error) {
+      setSwiggyBill(null)
+      const answered = Boolean((error as { response?: unknown })?.response)
+      setRequestError(answered
+        ? serverMessage(error)
+        : 'We could not confirm this order. Check your orders in the Swiggy app before trying again.')
     }
   }
 
@@ -312,10 +346,13 @@ export default function AppHome() {
           onChangeSelection={() => setShowConfirmation(false)}
         />
       )}
+      {swiggyBill && (
+        <SwiggyBillDialog key={swiggyBill.review_id} bill={swiggyBill} onPlace={handlePlaceSwiggyOrder} onCancel={() => setSwiggyBill(null)} />
+      )}
       {zeptoOtpType && (
         <ZeptoOtpDialog otpType={zeptoOtpType} onSubmit={handleZeptoOtp} onCancel={cancelZeptoOtp} />
       )}
-      {orderPlaced && <SuccessScreen onNewOrder={handleNewOrder} />}
+      {orderPlaced && <SuccessScreen onNewOrder={handleNewOrder} amount={paidAmount} />}
     </main>
   )
 }

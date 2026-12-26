@@ -49,7 +49,12 @@ except ImportError as e:
 
 # Try to import Swiggy MCP client
 try:
-    from mcp_clients.swiggy_mcp_client import SwiggyMCPClient
+    from mcp_clients.swiggy_mcp_client import (
+        SwiggyMCPClient,
+        current_swiggy_access,
+        data_source as swiggy_data_source,
+        to_options as swiggy_options,
+    )
     SWIGGY_MCP_AVAILABLE = True
     print("✅ Swiggy MCP client loaded successfully")
 except ImportError as e:
@@ -1044,75 +1049,28 @@ async def search_zepto_mcp(item_name: str) -> dict:
 
 
 
-async def search_swiggy_mcp(item_name: str) -> dict:
+async def search_swiggy_mcp(item_name: str, quantity: str) -> dict:
     """
-    Search Swiggy Instamart using the catalog-based MCP client.
-    Returns real product data with proper names and prices.
+    Search Swiggy Instamart with the signed-in user's own account and address.
+    Returns only what Swiggy sent. Nothing is estimated or filled in.
     """
-    if not SWIGGY_MCP_AVAILABLE:
-        return {"found": False, "error": "Swiggy MCP not available"}
-        
-    client = SwiggyMCPClient()
-    
+    access = current_swiggy_access.get()
     try:
-        await client.connect()
-        result = await client.search_product(item_name)
-        
-        # Transform MCP result to GANGU format
-        if result.get("found") and result.get("products"):
-            product = result["products"][0]
-            
-            # Price is already numeric from the catalog
-            try:
-                price = float(product.get("price", 0.0))
-            except (TypeError, ValueError):
-                price = 0.0
-                
-            if price <= 0:
-                price = get_realistic_amazon_price(item_name, product)
-            
-            # Delivery time is already a string like "10 minutes" from catalog
-            delivery_time_str = product.get("delivery_time", "10 minutes")
-                
-            return {
-                "platform": "Swiggy",
-                "found": True,
-                "item_name": product.get("product_name", item_name),
-                "price": price,
-                "quantity": "1 unit",
-                "availability": True,
-                "stock_status": "In Stock",
-                "delivery_time": delivery_time_str,
-                "delivery_time_hours": normalize_delivery_time(delivery_time_str),
-                "url": product.get("url", f"https://www.swiggy.com/instamart/search?custom_back=true&query={item_name.replace(' ', '+')}"),
-                "rating": float(str(product.get("rating", "4.3")).replace("N/A", "4.3")),
-                "reviews_count": 800,
-                "product_id": "swiggy_" + str(product.get("product_name", item_name)).replace(' ', '_').lower(),
-                "elderly_friendly": True,
-                "source": "mock_swiggy_mcp",
-                "brand": extract_brand_from_item_name(product.get("product_name", item_name)),
-                "currency": "INR"
-            }
-        else:
-            return {
-                "platform": "Swiggy",
-                "found": False,
-                "message": "No products found",
-                "source": "mock_swiggy_mcp"
-            }
+        client = SwiggyMCPClient(access.access_token)
+        products = await client.search_products(item_name, access.address_id)
+        options = swiggy_options(products, quantity, access)
     except Exception as e:
         print(f"Swiggy MCP search error: {e}")
+        return {"platform": "Swiggy Instamart", "found": False, "error": str(e), "source": swiggy_data_source()}
+    if not options:
         return {
-            "platform": "Swiggy",
+            "platform": "Swiggy Instamart",
             "found": False,
-            "error": str(e),
-            "source": "mock_swiggy_mcp"
+            "message": "Not in stock at your address",
+            "source": swiggy_data_source(),
         }
-    finally:
-        try:
-            await client.disconnect()
-        except:
-            pass
+    return {"platform": "Swiggy Instamart", "found": True, "options": options}
+
 
 def search_platforms(search_input: Dict[str, Any]) -> Dict[str, Any]:
     """
@@ -1141,9 +1099,10 @@ def search_platforms(search_input: Dict[str, Any]) -> Dict[str, Any]:
             print("📡 Launching Zepto MCP search...")
             tasks.append(("Zepto", search_zepto_mcp(item)))
             
-        if SWIGGY_MCP_AVAILABLE:
+        # Swiggy is searched only for users who connected it and chose an address.
+        if SWIGGY_MCP_AVAILABLE and current_swiggy_access.get():
             print("📡 Launching Swiggy MCP search...")
-            tasks.append(("Swiggy", search_swiggy_mcp(item)))
+            tasks.append(("Swiggy Instamart", search_swiggy_mcp(item, quantity)))
 
         
         if not tasks:
@@ -1182,7 +1141,7 @@ def search_platforms(search_input: Dict[str, Any]) -> Dict[str, Any]:
     for platform, result in mcp_results.items():
         platforms_searched.append(platform)
         if result.get("found"):
-            successful_results.append(result)
+            successful_results.extend(result.get("options") or [result])
         else:
             failed_platforms.append({
                 "platform": platform,

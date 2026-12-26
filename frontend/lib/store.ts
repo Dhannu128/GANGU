@@ -18,6 +18,7 @@ export interface Product {
   delivery_time?: string
   stock_status?: string
   source?: string
+  swiggy?: { address_label: string }
 }
 
 export interface Comparison {

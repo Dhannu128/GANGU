@@ -1,5 +1,7 @@
 # Swiggy readiness review — 8 September 2026
 
+> **Superseded on 26 December 2026.** The mock search and unused token described below were replaced by the official Instamart MCP connection. See "Swiggy Instamart connection" in the [README](../README.md).
+
 ## Outcome
 
 The callback URL requested in the email is:

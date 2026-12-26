@@ -23,8 +23,10 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
   const product = comparison?.products?.[selectedProductIndex]
   if (!product) return null
 
-  const isLive = product.source === 'live_zepto_mcp'
-  const hasAddress = settings.address.trim().length > 0
+  // Swiggy delivers to the address chosen in Settings and shows its own bill next.
+  const swiggy = product.swiggy
+  const isLive = product.source === 'live_zepto_mcp' || product.source === 'live_swiggy_mcp'
+  const hasAddress = Boolean(swiggy) || settings.address.trim().length > 0
   const suggested = (recommendation?.selected_index ?? comparison?.recommended_index) === selectedProductIndex
 
   const handleConfirm = async () => {
@@ -53,7 +55,9 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
 
         <h2 id="review-title">Is this right?</h2>
         <p id="review-note" className="dialog-lede">
-          {isLive
+          {swiggy
+            ? 'Next you will see the full bill with delivery fees. This puts the item in your Swiggy cart and replaces anything already there.'
+            : isLive
             ? `This places a real order on ${product.platform}.`
             : 'This option uses estimated or demo data, so confirming runs a safe test. No real order is placed.'}
         </p>
@@ -69,20 +73,20 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
           <div>
             <dt>Deliver to</dt>
             <dd>
-              {hasAddress ? settings.address : <span className="bill-missing">No address saved</span>}
+              {swiggy ? swiggy.address_label : hasAddress ? settings.address : <span className="bill-missing">No address saved</span>}
               <Link href="/app/settings" className="text-link">{hasAddress ? 'Change' : 'Add address'}</Link>
             </dd>
           </div>
           <div>
             <dt>Payment</dt>
-            <dd>{PAYMENT_LABELS[settings.paymentMethod]}</dd>
+            <dd>{swiggy ? PAYMENT_LABELS.cod : PAYMENT_LABELS[settings.paymentMethod]}</dd>
           </div>
           <div>
             <dt>Price</dt>
             <dd><span className={`data-source is-${isLive ? 'live' : 'estimate'}`}>{isLive ? 'Live from the store' : 'Estimated, not live'}</span></dd>
           </div>
           <div className="bill-total">
-            <dt>{isLive ? 'Total' : 'Estimated total'}</dt>
+            <dt>{swiggy ? 'Item total' : isLive ? 'Total' : 'Estimated total'}</dt>
             <dd>₹{product.price.toLocaleString('en-IN')}</dd>
           </div>
         </dl>
@@ -97,7 +101,7 @@ export default function OrderConfirmation({ selectedProductIndex, onConfirm, onC
 
         <div className="dialog-actions">
           <button onClick={handleConfirm} disabled={loading || !hasAddress} className="btn-primary btn-large" data-autofocus>
-            {loading ? <><Loader className="animate-spin" aria-hidden /> Confirming…</> : <><Check aria-hidden strokeWidth={3} /> {isLive ? `Confirm order, ₹${product.price.toLocaleString('en-IN')}` : 'Run safe test'}</>}
+            {loading ? <><Loader className="animate-spin" aria-hidden /> Confirming…</> : <><Check aria-hidden strokeWidth={3} /> {swiggy ? 'See final bill' : isLive ? `Confirm order, ₹${product.price.toLocaleString('en-IN')}` : 'Run safe test'}</>}
           </button>
           <button onClick={onChangeSelection} disabled={loading} className="btn-secondary btn-large">
             Choose another option

@@ -54,6 +54,6 @@ services:
       - key: SWIGGY_TOKEN_ENCRYPTION_KEY
         sync: false
       - key: SWIGGY_REDIRECT_URI
-        sync: false           # actual deployed HTTPS origin + /api/auth/callback/swiggy
+        value: https://gangu-api.onrender.com/api/auth/callback/swiggy  # must equal the address given to Swiggy
       - key: SWIGGY_CLIENT_ID
-        sync: false           # registered OAuth client ID matching this redirect URI
+        sync: false           # optional: only if Swiggy issues one, otherwise GANGU registers itself

@@ -156,6 +156,52 @@ export const submitZeptoOrderOtp = async (
   otp_type: otpType,
 })).data
 
+export interface SwiggyAddress { id: string; label: string }
+
+export interface SwiggyStatus {
+  configured: boolean
+  connected: boolean
+  address: SwiggyAddress | null
+  live: boolean
+  real_orders: boolean
+}
+
+export interface SwiggyBill {
+  review_id: string
+  item_name: string
+  packs: number
+  address: string
+  payment: string
+  bill: { label: string; value: string }[]
+  amount: number
+  simulated: boolean
+  changed: boolean
+}
+
+/** The server's own sentence when it sent one, for example "This item just went out of stock." */
+export const serverMessage = (error: unknown): string => {
+  const detail = axios.isAxiosError(error) ? error.response?.data?.detail : undefined
+  return typeof detail === 'string' ? detail : requestErrorMessage(error)
+}
+
+export const getSwiggyStatus = async (): Promise<SwiggyStatus> =>
+  (await api.get('/api/integrations/swiggy/status')).data
+
+export const startSwiggyConnection = async (): Promise<string> =>
+  (await api.post('/api/auth/swiggy/start')).data.authorization_url
+
+export const getSwiggyAddresses = async (): Promise<SwiggyAddress[]> =>
+  (await api.get('/api/integrations/swiggy/addresses')).data.addresses
+
+export const chooseSwiggyAddress = async (addressId: string) =>
+  (await api.post('/api/integrations/swiggy/address', { address_id: addressId })).data
+
+export const disconnectSwiggy = async () =>
+  (await api.post('/api/integrations/swiggy/disconnect')).data
+
+export const placeSwiggyOrder = async (sessionId: string, reviewId: string) =>
+  (await api.post('/api/order/swiggy/place', { session_id: sessionId, review_id: reviewId })).data
+
 export const getSessionData = async (sessionId: string) =>
   (await api.get(`/api/session/${sessionId}`)).data
 

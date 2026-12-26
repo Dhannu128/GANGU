@@ -571,6 +571,7 @@
 
 .settings-group { display: grid; grid-template-columns: 3rem minmax(0, 1fr); gap: 0 1rem; }
 .settings-group > .group-body { grid-column: 1 / -1; margin-top: 1.1rem; }
+.swiggy-connection { display: grid; justify-items: start; gap: .9rem; }
 @media (min-width: 640px) { .settings-group > .group-body { grid-column: 2; } }
 .section-icon { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 15px; border: 1px solid var(--brand-line); background: var(--brand-soft); color: var(--brand); }
 .section-icon svg { width: 1.35rem; height: 1.35rem; }

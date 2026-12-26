@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict, Any, Literal
 import asyncio
+import html
 import json
 import os
 import sys
@@ -43,7 +44,17 @@ if not _is_real_key(os.getenv("LANGSMITH_API_KEY")):
 from orchestration.gangu_graph import create_gangu_graph
 from api.security import AuthenticatedUser, authenticate_websocket, get_current_user, ws_tickets
 from api.session_store import session_store
-from api.swiggy_oauth import create_authorization_url, exchange_callback
+from api import swiggy_oauth, swiggy_orders
+from mcp_clients.swiggy_mcp_client import (
+    LIVE_SOURCE as SWIGGY_LIVE_SOURCE,
+    MOCK_SOURCE as SWIGGY_MOCK_SOURCE,
+    SwiggyAccess,
+    SwiggyAuthError,
+    SwiggyError,
+    SwiggyMCPClient,
+    current_swiggy_access,
+    data_source as swiggy_data_source,
+)
 from api.zepto_runtime import ZeptoOrderRuntime
 
 zepto_runtime = ZeptoOrderRuntime(Path(__file__).parent.parent / "zepto-cafe-mcp" / "zepto_mcp_server.py")
@@ -204,19 +215,180 @@ async def create_websocket_ticket(user: AuthenticatedUser = Depends(get_current_
 
 @app.post("/api/auth/swiggy/start")
 async def start_swiggy_oauth(user: AuthenticatedUser = Depends(get_current_user)):
-    return {"authorization_url": create_authorization_url(user.uid)}
+    return {"authorization_url": await swiggy_oauth.create_authorization_url(user.uid)}
 
 
+def _callback_page(title: str, message: str, status_code: int) -> HTMLResponse:
+    app_url = (_extra_origins or _default_origins)[0]
+    return HTMLResponse(
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<title>{title} | GANGU</title><style>"
+        "body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef6f5;"
+        "color:#12302f;font:18px/1.6 system-ui,sans-serif}"
+        "main{max-width:26rem;margin:1rem;padding:2rem;background:#fff;border-radius:16px}"
+        "h1{margin:0 0 .5rem;font-size:1.6rem;line-height:1.25}"
+        "a{display:inline-block;margin-top:.5rem;padding:.8rem 1.3rem;border-radius:10px;"
+        "background:#0b6e69;color:#fff;font-weight:600;text-decoration:none}</style></head>"
+        f"<body><main><h1>{title}</h1><p>{message}</p>"
+        f"<a href='{html.escape(app_url)}/app/settings'>Back to GANGU</a></main></body></html>",
+        status_code=status_code,
+        headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
+    )
+
+
+@app.get("/callback", response_class=HTMLResponse, include_in_schema=False)  # local development
 @app.get("/api/auth/callback/swiggy", response_class=HTMLResponse)
 async def swiggy_oauth_callback(
-    code: str = Query(min_length=4, max_length=4096),
-    state: str = Query(min_length=16, max_length=512),
+    code: Optional[str] = Query(default=None, max_length=4096),
+    state: Optional[str] = Query(default=None, max_length=512),
+    error: Optional[str] = Query(default=None, max_length=512),
 ):
-    await exchange_callback(code, state)
-    return HTMLResponse(
-        "<html><body><h1>Swiggy connected successfully</h1>"
-        "<p>You can close this window and return to GANGU.</p></body></html>"
+    """The redirect URL registered with Swiggy. A person sees this page, so it never returns JSON."""
+    if error or not code or not state:
+        return _callback_page(
+            "Swiggy is not connected",
+            "Swiggy did not send an approval. Open Settings in GANGU and tap Connect Swiggy to start.",
+            400,
+        )
+    try:
+        await swiggy_oauth.exchange_callback(code, state)
+    except HTTPException as exc:
+        return _callback_page(
+            "Swiggy is not connected",
+            "This sign-in has expired or Swiggy did not finish it. Open Settings in GANGU and try again.",
+            exc.status_code,
+        )
+    return _callback_page(
+        "Swiggy is connected", "Now choose your delivery address in Settings.", 200
     )
+
+
+class SwiggyAddressRequest(BaseModel):
+    address_id: str = Field(min_length=1, max_length=200)
+
+
+class SwiggyPlaceRequest(BaseModel):
+    session_id: str = Field(min_length=8, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    review_id: str = Field(min_length=16, max_length=128)
+
+
+def _swiggy_http_error(user_id: str, exc: SwiggyError) -> HTTPException:
+    if isinstance(exc, SwiggyAuthError):
+        swiggy_oauth.swiggy_oauth_store.delete_token(user_id)
+        return HTTPException(status_code=409, detail=str(exc))
+    return HTTPException(status_code=502, detail=str(exc))
+
+
+async def _swiggy_client(user_id: str) -> SwiggyMCPClient:
+    record = await swiggy_oauth.valid_token_record(user_id)
+    if not record:
+        raise HTTPException(status_code=409, detail="Connect your Swiggy account in Settings first.")
+    return SwiggyMCPClient(str(record["access_token"]))
+
+
+def _swiggy_orders_are_real() -> bool:
+    return (
+        swiggy_data_source() == SWIGGY_LIVE_SOURCE
+        and os.getenv("GANGU_DRY_RUN", "true").strip().lower() != "true"
+        and os.getenv("ENABLE_REAL_PURCHASES", "false").strip().lower() == "true"
+    )
+
+
+@app.get("/api/integrations/swiggy/status")
+async def swiggy_integration_status(user: AuthenticatedUser = Depends(get_current_user)):
+    record = await swiggy_oauth.valid_token_record(user.uid)
+    return {
+        "configured": swiggy_oauth.is_configured(),
+        "connected": bool(record),
+        "address": (record or {}).get("gangu_address"),
+        "live": swiggy_data_source() == SWIGGY_LIVE_SOURCE,
+        "real_orders": _swiggy_orders_are_real(),
+    }
+
+
+def _address_label(address: Dict[str, Any]) -> str:
+    tag = address.get("addressTag") or address.get("addressCategory")
+    line = str(address.get("addressLine") or "Saved address")
+    return f"{tag}: {line}" if tag else line
+
+
+@app.get("/api/integrations/swiggy/addresses")
+async def swiggy_addresses(user: AuthenticatedUser = Depends(get_current_user)):
+    client = await _swiggy_client(user.uid)
+    try:
+        addresses = await client.get_addresses()
+    except SwiggyError as exc:
+        raise _swiggy_http_error(user.uid, exc) from exc
+    return {
+        "addresses": [
+            {"id": str(address["id"]), "label": _address_label(address)}
+            for address in addresses
+            if address.get("id")
+        ]
+    }
+
+
+@app.post("/api/integrations/swiggy/address")
+async def choose_swiggy_address(
+    request: SwiggyAddressRequest, user: AuthenticatedUser = Depends(get_current_user)
+):
+    """Save the address only if Swiggy lists it for this user."""
+    for address in (await swiggy_addresses(user))["addresses"]:
+        if address["id"] == request.address_id:
+            swiggy_oauth.select_address(user.uid, address["id"], address["label"])
+            return {"address": address}
+    raise HTTPException(status_code=404, detail="Swiggy does not list this address.")
+
+
+@app.post("/api/integrations/swiggy/disconnect")
+async def disconnect_swiggy(user: AuthenticatedUser = Depends(get_current_user)):
+    await swiggy_oauth.disconnect(user.uid)
+    return {"connected": False}
+
+
+@app.post("/api/order/swiggy/place")
+async def place_swiggy_order(
+    request: SwiggyPlaceRequest, user: AuthenticatedUser = Depends(get_current_user)
+):
+    """Place the order for the exact bill the user has just accepted."""
+    client = await _swiggy_client(user.uid)
+    try:
+        review = swiggy_orders.review_store.take(request.review_id, user.uid, request.session_id)
+    except LookupError as exc:
+        raise HTTPException(status_code=409, detail=f"{exc} Please search again.") from exc
+    real = _swiggy_orders_are_real()
+    try:
+        changed = await swiggy_orders.refresh(client, review)
+        if changed:
+            return {
+                "success": False,
+                "requires_bill_approval": True,
+                "review": changed.public(simulated=not real, changed=True),
+            }
+        if not real:
+            return {
+                "success": True,
+                "order_id": f"DRY-RUN-{secrets.token_hex(6).upper()}",
+                "message": "Safe test completed; no real order was placed",
+                "simulated": True,
+                "amount": review.amount,
+            }
+        order_id = await swiggy_orders.checkout(client, review)
+    except swiggy_orders.UnknownOrderResult as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Swiggy did not confirm this order. Check your orders in the Swiggy app before trying again.",
+        ) from exc
+    except SwiggyError as exc:
+        raise _swiggy_http_error(user.uid, exc) from exc
+    return {
+        "success": True,
+        "order_id": order_id,
+        "message": "Swiggy confirmed the cash on delivery order.",
+        "simulated": False,
+        "amount": review.amount,
+    }
 
 # ============================================================================
 # REST API ENDPOINTS
@@ -488,13 +660,13 @@ async def process_chat(
                 
                 if "decision" in event:
                     node_state = event["decision"]
-                    selected = node_state.get("selected_option", {})
+                    selected = node_state.get("selected_option") or {}
                     await broadcast_agent_status(
                         session_id,
                         AgentStatusUpdate(
                             step="decision",
                             status="complete",
-                            message="Best option selected",
+                            message="Best option selected" if selected else "No option found",
                             data={"platform": selected.get("platform")}
                         )
                     )
@@ -547,6 +719,23 @@ async def process_chat(
                 
                 result_state = event
         # END of _run_stream
+
+        # The search agent reads this user's Swiggy access from the task context.
+        try:
+            swiggy_record = await swiggy_oauth.valid_token_record(user.uid)
+        except Exception as exc:
+            print(f"Swiggy token lookup failed: {type(exc).__name__}")
+            swiggy_record = None
+        swiggy_address = (swiggy_record or {}).get("gangu_address")
+        current_swiggy_access.set(
+            SwiggyAccess(
+                access_token=str(swiggy_record["access_token"]),
+                address_id=swiggy_address["id"],
+                address_label=swiggy_address["label"],
+            )
+            if swiggy_record and swiggy_address
+            else None
+        )
 
         pipeline_task = asyncio.create_task(_run_stream())
         session_tasks[session_id] = pipeline_task
@@ -625,6 +814,11 @@ async def process_chat(
             raw = provenance_by_id.get(str(product.get("product_id")), {})
             enriched["source"] = raw.get("source", "unknown")
             enriched["url"] = raw.get("url") or raw.get("product_url")
+            if raw.get("swiggy"):
+                # Swiggy's own name, price and IDs always win over the ranking model's copy.
+                for field in ("platform", "item_name", "brand", "price", "delivery_time", "stock_status", "image", "swiggy"):
+                    enriched[field] = raw.get(field)
+                enriched["rating"] = raw.get("rating") or None
             enriched_products.append(enriched)
         ranked_products = enriched_products
 
@@ -712,6 +906,22 @@ async def confirm_order(
         real_purchases_enabled = os.getenv("ENABLE_REAL_PURCHASES", "false").strip().lower() == "true"
         source = str(product.get("source", "unknown"))
         platform = str(product.get("platform", "Unknown"))
+
+        if product.get("swiggy") and source in (SWIGGY_LIVE_SOURCE, SWIGGY_MOCK_SOURCE):
+            try:
+                review = await swiggy_orders.prepare(
+                    await _swiggy_client(user.uid),
+                    user_id=user.uid,
+                    session_id=session_id,
+                    product=product,
+                )
+            except SwiggyError as exc:
+                raise _swiggy_http_error(user.uid, exc) from exc
+            return {
+                "success": False,
+                "requires_bill_approval": True,
+                "review": review.public(simulated=not _swiggy_orders_are_real()),
+            }
 
         if dry_run:
             order_id = f"DRY-RUN-{secrets.token_hex(6).upper()}"

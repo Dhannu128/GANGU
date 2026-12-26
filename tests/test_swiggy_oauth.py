@@ -13,7 +13,7 @@ from api import swiggy_oauth
 
 def test_callback_exchanges_json_and_stores_token(monkeypatch: pytest.MonkeyPatch) -> None:
     store = swiggy_oauth.SwiggyOAuthStore()
-    state, verifier = store.create_state("user-a")
+    state, verifier = store.create_state("user-a", "test-client")
     monkeypatch.setattr(swiggy_oauth, "swiggy_oauth_store", store)
     monkeypatch.setenv("SWIGGY_CLIENT_ID", "test-client")
     monkeypatch.setenv("SWIGGY_REDIRECT_URI", "https://api.example.com/api/auth/callback/swiggy")
@@ -31,6 +31,7 @@ def test_callback_exchanges_json_and_stores_token(monkeypatch: pytest.MonkeyPatc
         async def post(self, url, *, json):
             assert json["code_verifier"] == verifier
             assert json["code"] == "test-code"
+            assert json["client_id"] == "test-client"
             assert json["redirect_uri"] == "https://api.example.com/api/auth/callback/swiggy"
             return httpx.Response(200, json={"access_token": "test-token"}, request=httpx.Request("POST", url))
 
@@ -45,13 +46,26 @@ def test_callback_exchanges_json_and_stores_token(monkeypatch: pytest.MonkeyPatc
 def test_oauth_configuration_requires_https_redirect(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SWIGGY_CLIENT_ID", "test-client")
     monkeypatch.setenv(
-        "SWIGGY_REDIRECT_URI", "http://localhost:8000/api/auth/callback/swiggy"
+        "SWIGGY_REDIRECT_URI", "http://gangu.example.com/api/auth/callback/swiggy"
     )
 
     with pytest.raises(HTTPException) as exc_info:
-        swiggy_oauth.create_authorization_url("user-a")
+        asyncio.run(swiggy_oauth.create_authorization_url("user-a"))
 
     assert exc_info.value.status_code == 503
+
+
+def test_local_default_is_the_callback_swiggy_allows_for_everyone(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("SWIGGY_REDIRECT_URI", raising=False)
+    monkeypatch.delenv("PORT", raising=False)
+    monkeypatch.delenv("RENDER", raising=False)
+    assert swiggy_oauth.redirect_uri() == "http://localhost:8000/callback"
+
+    monkeypatch.setenv("RENDER", "true")
+    with pytest.raises(HTTPException):
+        swiggy_oauth.redirect_uri()
 
 
 def test_oauth_authorization_url_uses_pkce_and_exact_redirect(
@@ -63,7 +77,7 @@ def test_oauth_authorization_url_uses_pkce_and_exact_redirect(
     monkeypatch.setenv("SWIGGY_REDIRECT_URI", redirect_uri)
     monkeypatch.setattr(swiggy_oauth, "swiggy_oauth_store", store)
 
-    url = swiggy_oauth.create_authorization_url("user-a")
+    url = asyncio.run(swiggy_oauth.create_authorization_url("user-a"))
     query = parse_qs(urlparse(url).query)
 
     assert query["client_id"] == ["test-client"]

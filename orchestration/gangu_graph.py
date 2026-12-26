@@ -257,47 +257,13 @@ def search_agent(state: GANGUState) -> GANGUState:
         
     except Exception as e:
         print(f"   ❌ Error loading your agent: {e}")
-        print(f"   ℹ️  Falling back to basic search")
-        
-        # Get item name from state for fallback
-        item_name = state.get("item_name", "item")
-        
-        # Fallback: Mock search results
+        # Never invent products or prices: an empty result tells the user the truth.
         state["search_results"] = {
-            "platforms_searched": ["Zepto", "Swiggy"],
-            "total_results_found": 3,
-            "results": [
-                {
-                    "platform": "Zepto",
-                    "item_name": f"{item_name} (Zepto)",
-                    "brand": "Zepto",
-                    "price": 85,
-                    "currency": "INR",
-                    "delivery_time": "10 minutes",
-                    "delivery_time_hours": 0.17,
-                    "rating": 4.4,
-                    "reviews_count": 500,
-                    "availability": True,
-                    "stock_status": "In Stock",
-                    "source": "fallback"
-                },
-                {
-                    "platform": "Swiggy",
-                    "item_name": f"{item_name} (Swiggy Instamart)",
-                    "brand": "Swiggy",
-                    "price": 90,
-                    "currency": "INR",
-                    "delivery_time": "12 minutes",
-                    "delivery_time_hours": 0.2,
-                    "rating": 4.3,
-                    "reviews_count": 800,
-                    "availability": True,
-                    "stock_status": "In Stock",
-                    "source": "fallback"
-                }
-            ]
+            "platforms_searched": [],
+            "total_results_found": 0,
+            "results": [],
         }
-        state["platforms_searched"] = ["Zepto", "Swiggy"]
+        state["platforms_searched"] = []
     
     return state
 

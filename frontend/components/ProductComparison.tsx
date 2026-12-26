@@ -9,7 +9,7 @@ interface ProductComparisonProps {
 }
 
 function sourceOf(source?: string) {
-  if (source === 'live_zepto_mcp') return { label: 'Live price', tone: 'live', priceNote: 'current price' }
+  if (source === 'live_zepto_mcp' || source === 'live_swiggy_mcp') return { label: 'Live price', tone: 'live', priceNote: 'current price' }
   if (source === 'catalog_estimate') return { label: 'Estimated', tone: 'estimate', priceNote: 'estimated' }
   return { label: 'Demo data', tone: 'demo', priceNote: 'demo price' }
 }
