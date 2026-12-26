@@ -298,6 +298,20 @@ def test_revoked_token_asks_the_user_to_connect_again(api, mock):
     assert api.get("/api/integrations/swiggy/status").json()["connected"] is False
 
 
+def test_forbidden_call_keeps_the_connection_and_gives_the_reason(api, mock):
+    connect(api)
+    mock.fail_next = [403]
+    response = api.get("/api/integrations/swiggy/addresses")
+    assert response.status_code == 502 and "did not allow" in response.json()["detail"]
+    assert api.get("/api/integrations/swiggy/status").json()["connected"] is True
+
+
+def test_refusal_reason_is_read_from_swiggys_answer():
+    body = b'{"error": "invalid_token", "error_description": "Invalid JWT signature"}'
+    assert sw._refusal_reason(body) == "Invalid JWT signature"
+    assert sw._refusal_reason(b"<html>") == ""
+
+
 def test_busy_reads_are_retried_and_then_reported(api, mock):
     connect(api)
     mock.fail_next = [429, 503]

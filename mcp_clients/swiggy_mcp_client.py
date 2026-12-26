@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import os
 import random
 import re
@@ -20,6 +21,8 @@ from urllib.parse import urlparse
 from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared._httpx_utils import create_mcp_http_client
+
+logger = logging.getLogger("uvicorn.error")
 
 DEFAULT_SERVER_URL = "https://mcp.swiggy.com/im"
 LIVE_SOURCE = "live_swiggy_mcp"
@@ -127,13 +130,14 @@ class SwiggyMCPClient:
         raise AssertionError("unreachable")
 
     async def _call(self, tool: str, arguments: dict[str, Any]) -> dict[str, Any]:
-        failure: dict[str, Any] = {"status": None, "retry_after": None}
+        failure: dict[str, Any] = {"status": None, "retry_after": None, "reason": ""}
 
         async def note_failure(response: Any) -> None:
             # Servers answer 405 to the optional GET stream; that is not a failure.
             if response.request.method == "POST" and response.status_code >= 400:
                 failure["status"] = response.status_code
                 failure["retry_after"] = _seconds(response.headers.get("retry-after"))
+                failure["reason"] = _refusal_reason(await response.aread())
 
         http_client = create_mcp_http_client(
             headers={"Authorization": f"Bearer {self._access_token}"}
@@ -149,8 +153,28 @@ class SwiggyMCPClient:
                             await session.initialize()
                             result = await session.call_tool(tool, arguments)
         except Exception as exc:
+            # Never log the token, only what Swiggy said about it.
+            logger.warning(
+                "Swiggy %s failed: HTTP %s, reason: %s, error: %s",
+                tool, failure["status"], failure["reason"] or "none given",
+                "; ".join(f"{type(leaf).__name__}: {leaf}" for leaf in _leaf_errors(exc))[:300],
+            )
             raise _transport_error(failure, exc) from exc
         return _unwrap(result)
+
+
+def _refusal_reason(body: bytes) -> str:
+    """Swiggy's own explanation from an HTTP error body, if it sent one."""
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        return ""
+    if not isinstance(payload, dict):
+        return ""
+    error = payload.get("error")
+    nested = error.get("message") if isinstance(error, dict) else error
+    reason = payload.get("error_description") or payload.get("message") or nested
+    return str(reason or "")[:200]
 
 
 def _seconds(value: Optional[str]) -> Optional[float]:
@@ -171,10 +195,16 @@ def _transport_error(failure: dict[str, Any], exc: Exception) -> SwiggyError:
     codes = {
         getattr(getattr(leaf, "error", None), "code", None) for leaf in _leaf_errors(exc)
     }
-    if status in (401, 403, 419) or codes & {-32001, -32003}:
-        return SwiggyAuthError("Your Swiggy connection has ended. Connect Swiggy again in Settings.")
+    said = f" Swiggy said: {failure['reason']}" if failure["reason"] else ""
+    if status in (401, 419) or codes & {-32001}:
+        return SwiggyAuthError(
+            f"Swiggy ended this connection. Connect Swiggy again in Settings.{said}"
+        )
+    if status == 403 or codes & {-32003}:
+        # The sign-in is fine but not allowed to do this, so signing in again would not help.
+        return SwiggyError(f"Swiggy did not allow GANGU to do this.{said}")
     if status is not None and status not in _RETRYABLE_STATUS:
-        return SwiggyError("Swiggy did not accept this request.")
+        return SwiggyError(f"Swiggy did not accept this request.{said}")
     error = SwiggyUnavailableError("Swiggy is not answering right now. Please try again shortly.")
     error.retry_after = failure["retry_after"]  # type: ignore[attr-defined]
     return error

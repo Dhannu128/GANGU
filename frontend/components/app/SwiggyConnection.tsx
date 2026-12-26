@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Loader } from 'lucide-react'
 import { useGANGUStore } from '@/lib/store'
 import {
@@ -21,7 +21,13 @@ export default function SwiggyConnection() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
+  const loading = useRef(false)
+
   const load = useCallback(async () => {
+    // React runs effects twice in development. A second check would replace
+    // Swiggy's reason for a refusal with a plain "not connected".
+    if (loading.current) return
+    loading.current = true
     try {
       const next = await getSwiggyStatus()
       const saved = next.connected ? await getSwiggyAddresses() : null
@@ -31,6 +37,10 @@ export default function SwiggyConnection() {
       setError('')
     } catch (reason) {
       setError(serverMessage(reason))
+      // Keep the Connect button on screen if the refusal ended the connection.
+      setStatus(await getSwiggyStatus().catch(() => null))
+    } finally {
+      loading.current = false
     }
   }, [])
 
