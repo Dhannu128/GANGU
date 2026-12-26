@@ -54,6 +54,7 @@ from mcp_clients.swiggy_mcp_client import (
     SwiggyMCPClient,
     current_swiggy_access,
     data_source as swiggy_data_source,
+    log_to_file as log_swiggy_to_file,
 )
 from api.zepto_runtime import ZeptoOrderRuntime
 
@@ -61,6 +62,7 @@ zepto_runtime = ZeptoOrderRuntime(Path(__file__).parent.parent / "zepto-cafe-mcp
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    log_swiggy_to_file()
     global gangu_graph
     try:
         gangu_graph = create_gangu_graph()

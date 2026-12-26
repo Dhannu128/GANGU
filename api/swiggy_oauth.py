@@ -23,7 +23,7 @@ from cryptography.fernet import Fernet, InvalidToken
 from pymongo import MongoClient
 
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger("uvicorn.error.swiggy")
 
 AUTHORIZATION_URL = os.getenv("SWIGGY_AUTHORIZATION_URL", "https://mcp.swiggy.com/auth/authorize")
 TOKEN_URL = os.getenv("SWIGGY_TOKEN_URL", "https://mcp.swiggy.com/auth/token")

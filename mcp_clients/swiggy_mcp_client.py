@@ -15,6 +15,7 @@ import random
 import re
 from contextvars import ContextVar
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import urlparse
 
@@ -22,7 +23,20 @@ from mcp import ClientSession
 from mcp.client.streamable_http import streamable_http_client
 from mcp.shared._httpx_utils import create_mcp_http_client
 
-logger = logging.getLogger("uvicorn.error")
+logger = logging.getLogger("uvicorn.error.swiggy")  # also shown in the backend terminal
+
+
+def log_to_file() -> None:
+    """Keep Swiggy's answers in logs/swiggy.log on a laptop, where they are easy to share."""
+    if os.getenv("RENDER") or logger.handlers:
+        return
+    folder = Path(__file__).resolve().parent.parent / "logs"
+    folder.mkdir(exist_ok=True)
+    handler = logging.FileHandler(folder / "swiggy.log", encoding="utf-8", delay=True)
+    handler.setFormatter(logging.Formatter("%(asctime)s %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+
 
 DEFAULT_SERVER_URL = "https://mcp.swiggy.com/im"
 LIVE_SOURCE = "live_swiggy_mcp"
