@@ -11,6 +11,7 @@ module.exports = {
       colors: {
         page: 'var(--page)',
         surface: { DEFAULT: 'var(--surface)', sunken: 'var(--surface-sunken)' },
+        card: 'var(--card)',
         brand: { DEFAULT: 'var(--brand)', strong: 'var(--brand-strong)', deep: 'var(--brand-deep)', soft: 'var(--brand-soft)', line: 'var(--brand-line)' },
         ink: { DEFAULT: 'var(--ink)', muted: 'var(--ink-muted)' },
         line: { DEFAULT: 'var(--line)', strong: 'var(--line-strong)' },
@@ -22,7 +23,7 @@ module.exports = {
         display: 'var(--font-display)',
       },
       borderRadius: { control: 'var(--radius-control)', card: 'var(--radius-card)' },
-      boxShadow: { card: 'var(--shadow-card)', float: 'var(--shadow-float)' },
+      boxShadow: { float: 'var(--shadow-float)' },
       animation: {
         'fade-in': 'fade-in .25s ease-out both',
         rise: 'rise .3s ease-out both',

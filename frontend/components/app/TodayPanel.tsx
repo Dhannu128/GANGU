@@ -8,6 +8,7 @@ export default function TodayPanel() {
   const { pastOrders } = useGANGUStore()
   const today = localDate()
   const todayOrders = pastOrders.filter((o) => o.date === today)
+  if (todayOrders.length === 0) return null
   const total = todayOrders.reduce((sum, o) => sum + o.total, 0)
 
   return (

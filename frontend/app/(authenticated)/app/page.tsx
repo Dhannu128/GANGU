@@ -12,7 +12,7 @@ import OrderConfirmation from '@/components/OrderConfirmation'
 import ZeptoOtpDialog from '@/components/ZeptoOtpDialog'
 import SuccessScreen from '@/components/SuccessScreen'
 import Greeting from '@/components/app/Greeting'
-import EmptyState from '@/components/app/EmptyState'
+import Shelf from '@/components/app/Shelf'
 import TodayPanel from '@/components/app/TodayPanel'
 import QuickReorder from '@/components/app/QuickReorder'
 import { AlertCircle, WifiOff } from 'lucide-react'
@@ -41,6 +41,8 @@ interface RawProduct {
 export default function AppHome() {
   const {
     sessionId,
+    comparison,
+    isProcessing,
     setProcessing,
     setComparison,
     setRecommendation,
@@ -50,8 +52,6 @@ export default function AppHome() {
     resetSession,
     orderPlaced,
     pastOrders,
-    agentSteps,
-    isProcessing,
     settings,
   } = useGANGUStore()
 
@@ -260,8 +260,6 @@ export default function AppHome() {
     handleUserInput(`Order ${last.itemSummary.split('·')[0].trim()}`)
   }
 
-  const isFirstUse = pastOrders.length === 0 && agentSteps.length === 0 && !isProcessing
-
   return (
     <main className="workspace">
       {!isOnline && (
@@ -273,15 +271,16 @@ export default function AppHome() {
 
       <div className="workspace-grid">
         <div className="workspace-main">
-          <Greeting onReorder={pastOrders[0] ? handleReorderLast : undefined} />
-
-          <section className="surface-card speak-panel" aria-label="Make a request">
+          <section className={`speak-panel${lastRequest ? ' is-compact' : ''}`} aria-label="Make a request">
+            <div className="speak-art" aria-hidden />
+            {lastRequest
+              ? <header className="speak-said"><p>You asked for</p><h1>&ldquo;{lastRequest}&rdquo;</h1></header>
+              : <Greeting onReorder={pastOrders[0] ? handleReorderLast : undefined} />}
             <VoiceInput onTranscription={handleUserInput} />
-            <p className="or-type">or type</p>
             <TextInput onSend={handleUserInput} />
           </section>
 
-          {isFirstUse && <EmptyState onTry={handleUserInput} />}
+          {!isProcessing && !comparison?.products.length && <Shelf onPick={handleUserInput} />}
         </div>
 
         <aside className="workspace-side" aria-label="Today and request progress">

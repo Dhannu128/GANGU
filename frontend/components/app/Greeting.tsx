@@ -38,8 +38,7 @@ export default function Greeting({ onReorder }: GreetingProps) {
     <header className="workspace-greeting">
       <h1>
         <span lang={hindiGreeting ? 'hi' : undefined}>{greeting}</span>, {firstName}
-        {lang === 'hi' && <span lang="hi"> जी</span>}{'\u00a0'}
-        <span className="workspace-dot" aria-hidden>·</span>{' '}
+        {lang === 'hi' && <span lang="hi"> जी</span>}{' '}
         {lang === 'hi'
           ? <span className="workspace-question" lang="hi">आज क्या चाहिए?</span>
           : <span className="workspace-question">What do you need?</span>}

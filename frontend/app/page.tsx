@@ -111,6 +111,7 @@ export default function Home() {
               <a href="#how" className="btn-secondary">See how it works</a>
             </div>
             <p className="hero-promise"><ShieldCheck aria-hidden /> Nothing is ordered until you say yes.</p>
+            <div className="hero-art" aria-hidden />
           </div>
           <PipelineDemo />
         </section>

@@ -1,13 +1,12 @@
 import type { Metadata, Viewport } from 'next'
-import { Inter, Plus_Jakarta_Sans, Poppins } from 'next/font/google'
+import { Poppins, Schibsted_Grotesk } from 'next/font/google'
 import '@/styles/globals.css'
 import ToastViewport from '@/components/Toast'
 import AuthSessionProvider from '@/components/auth/AuthSessionProvider'
 
-// Plus Jakarta Sans for headings, Inter for reading. Neither draws Devanagari,
-// so Hindi text falls through to Poppins, whose round shapes match both.
-const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter', display: 'swap' })
-const jakarta = Plus_Jakarta_Sans({ subsets: ['latin', 'latin-ext'], variable: '--font-jakarta', display: 'swap' })
+// Schibsted Grotesk for headings and reading. It does not draw Devanagari,
+// so Hindi text falls through to Poppins.
+const latin = Schibsted_Grotesk({ subsets: ['latin', 'latin-ext'], variable: '--font-latin', display: 'swap' })
 const hindi = Poppins({
   subsets: ['devanagari'],
   weight: ['400', '500', '600', '700'],
@@ -36,14 +35,14 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#f3f7fb',
+  themeColor: '#ffffff',
   width: 'device-width',
   initialScale: 1,
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${jakarta.variable} ${hindi.variable}`}>
+    <html lang="en" className={`${latin.variable} ${hindi.variable}`}>
       <body>
         <AuthSessionProvider>
           <div className="relative z-10">{children}</div>

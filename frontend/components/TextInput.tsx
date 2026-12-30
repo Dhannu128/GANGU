@@ -8,14 +8,6 @@ interface TextInputProps {
   onSend: (message: string) => void
 }
 
-const SUGGESTIONS = [
-  'Order 2 kg atta',
-  'Order milk and bread',
-  'I need 1 litre mustard oil',
-  'Doodh khatam ho gaya',
-  'Chai patti chahiye',
-]
-
 const PREFILL_KEY = 'gangu-prefill'
 
 function takePrefill() {
@@ -43,36 +35,24 @@ export default function TextInput({ onSend }: TextInputProps) {
   }
 
   return (
-    <div>
-      {!isProcessing && message === '' && (
-        <div className="request-suggestions" role="group" aria-label="Example requests">
-          <span aria-hidden>Try saying</span>
-          {SUGGESTIONS.map((suggestion) => (
-            <button key={suggestion} type="button" onClick={() => onSend(suggestion)} className="suggestion-chip">
-              {suggestion}
-            </button>
-          ))}
-        </div>
-      )}
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="request-field" className="sr-only">Type your request</label>
-        <div className="request-row">
-          <input
-            ref={fieldRef}
-            id="request-field"
-            type="text"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder="Type here, like 2 kg atta"
-            disabled={isProcessing}
-            autoComplete="off"
-            className="request-field"
-          />
-          <button type="submit" disabled={!message.trim() || isProcessing} aria-label="Send request" className="request-send">
-            <ArrowUp aria-hidden strokeWidth={2.6} />
-          </button>
-        </div>
-      </form>
-    </div>
+    <form onSubmit={handleSubmit} className="request">
+      <label htmlFor="request-field" className="sr-only">Type your request</label>
+      <div className="request-row">
+        <input
+          ref={fieldRef}
+          id="request-field"
+          type="text"
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Type here, like 2 kg atta"
+          disabled={isProcessing}
+          autoComplete="off"
+          className="request-field"
+        />
+        <button type="submit" disabled={!message.trim() || isProcessing} aria-label="Send request" className="request-send">
+          <ArrowUp aria-hidden strokeWidth={2.6} />
+        </button>
+      </div>
+    </form>
   )
 }
