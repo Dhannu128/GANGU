@@ -442,7 +442,7 @@
 .pipeline-note { display: flex; align-items: center; gap: .5rem; margin: .8rem .25rem 0; color: var(--danger); font-size: var(--step--1); }
 
 /* Options: one card per choice, the suggestion ringed in green */
-.options { margin-top: .25rem; }
+.options { margin-top: .25rem; container-type: inline-size; }
 .options-head { margin-bottom: 1rem; }
 .options-head h2 { font-size: var(--step-2); }
 .options-head p { margin-top: .2rem; color: var(--ink-muted); }
@@ -469,7 +469,8 @@
 .option-action { grid-area: action; min-width: 124px; }
 .option-reason { margin-top: .8rem; padding: .65rem .85rem; border-radius: var(--radius-control); background: var(--card); font-size: var(--step--1); }
 .option-reason strong { color: var(--brand-deep); }
-@media (min-width: 720px) {
+/* one row only when the card itself has room, so the name is never squeezed */
+@container (min-width: 36rem) {
   .option-row { grid-template-columns: 104px minmax(0, 1fr) auto auto; grid-template-areas: 'thumb main price action'; }
   .option-row > .option-price { align-items: flex-end; }
   .option-thumb { width: 104px; height: 104px; }
@@ -667,7 +668,7 @@
 }
 .live-transcript p.is-empty { color: var(--on-panel); }
 
-.request-row { --focus: var(--brand-deep); position: relative; }
+.request-row { position: relative; }
 .request-field {
   width: 100%; min-height: 66px; padding: .5rem 4.2rem .5rem 1.1rem;
   color: var(--ink); background: var(--surface);
@@ -675,9 +676,10 @@
   border: 1px solid var(--line-strong); border-radius: 20px;
 }
 .request-field::placeholder { color: var(--placeholder); }
-.request-field:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-line); }
+.request-field:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-deep), 0 0 0 6px var(--focus); }
 .request-field:disabled { background: var(--surface-sunken); }
 .request-send {
+  --focus: var(--brand-deep);
   position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
   display: grid; place-items: center; width: 50px; height: 50px;
   border-radius: 14px; color: #fff; background: var(--button);

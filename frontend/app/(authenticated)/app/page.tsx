@@ -61,6 +61,9 @@ export default function AppHome() {
   const [zeptoOtpType, setZeptoOtpType] = useState<'login' | 'payment' | null>(null)
   const [requestError, setRequestError] = useState('')
   const [lastRequest, setLastRequest] = useState('')
+  // The panel shows the person's own words while there is something to show for
+  // them. After a cancel, an error or no match, the greeting comes back.
+  const isOpenRequest = Boolean(lastRequest) && (isProcessing || Boolean(comparison?.products.length))
   const [isOnline, setIsOnline] = useState(() => typeof navigator === 'undefined' || navigator.onLine)
 
   // Abort controller for the in-flight chat/process request, so cancel can
@@ -271,16 +274,16 @@ export default function AppHome() {
 
       <div className="workspace-grid">
         <div className="workspace-main">
-          <section className={`speak-panel${lastRequest ? ' is-compact' : ''}`} aria-label="Make a request">
+          <section className={`speak-panel${isOpenRequest ? ' is-compact' : ''}`} aria-label="Make a request">
             <div className="speak-art" aria-hidden />
-            {lastRequest
+            {isOpenRequest
               ? <header className="speak-said"><p>You asked for</p><h1>&ldquo;{lastRequest}&rdquo;</h1></header>
               : <Greeting onReorder={pastOrders[0] ? handleReorderLast : undefined} />}
             <VoiceInput onTranscription={handleUserInput} />
             <TextInput onSend={handleUserInput} />
           </section>
 
-          {!isProcessing && !comparison?.products.length && <Shelf onPick={handleUserInput} />}
+          {!isOpenRequest && <Shelf onPick={handleUserInput} />}
         </div>
 
         <aside className="workspace-side" aria-label="Today and request progress">
